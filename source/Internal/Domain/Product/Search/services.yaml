@@ -1,6 +1,15 @@
 imports:
   - { resource: parameters.yaml }
+  - { resource: Indexer/services.yaml }
+  - { resource: Command/services.yaml }
+  - { resource: EventSubscriber/services.yaml }
 
 services:
   _defaults:
     autowire: true
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\ProductSearchServiceInterface:
+    class: OxidEsales\EshopCommunity\Internal\Domain\Product\Search\MeilisearchProductSearchService
+    public: true
+    arguments:
+      $ollamaEnabled: '%env(bool:default::OLLAMA_ENABLED)%'

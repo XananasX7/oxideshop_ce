@@ -1,0 +1,21 @@
+services:
+  _defaults:
+    autowire: true
+
+  Meilisearch\Client:
+    arguments:
+      $url: '%env(MEILISEARCH_URL)%'
+      $apiKey: '%env(MEILISEARCH_KEY)%'
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Indexer\ProductIndexerInterface:
+    class: OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Indexer\ProductIndexer
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Indexer\ProductDocumentDaoInterface:
+    class: OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Indexer\ProductDocumentDao
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Indexer\ShopLanguageIdsProvider: ~
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Indexer\MeilisearchIndexConfigurator:
+    arguments:
+      $ollamaUrl: '%env(default::OLLAMA_URL)%'
+      $ollamaEnabled: '%env(bool:default::OLLAMA_ENABLED)%'

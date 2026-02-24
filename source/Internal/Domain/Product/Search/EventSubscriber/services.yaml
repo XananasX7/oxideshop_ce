@@ -1,0 +1,7 @@
+services:
+  _defaults:
+    autowire: true
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\EventSubscriber\ProductIndexSyncSubscriber:
+    tags:
+      - { name: kernel.event_subscriber }

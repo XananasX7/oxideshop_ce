@@ -1,0 +1,11 @@
+services:
+  _defaults:
+    autowire: true
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Command\ReindexProductsCommand:
+    tags:
+      - { name: 'console.command', command: 'oe:search:reindex' }
+
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Command\ConfigureIndexCommand:
+    tags:
+      - { name: 'console.command', command: 'oe:search:configure-index' }

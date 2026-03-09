@@ -9,5 +9,6 @@ namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Search;
 
 interface ProductSearchServiceInterface
 {
+    /** @throws ProductSearchException */
     public function search(ProductSearchCriteria $criteria, array $context = []): ProductSearchResult;
 }

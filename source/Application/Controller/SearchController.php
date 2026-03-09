@@ -7,7 +7,20 @@
 
 namespace OxidEsales\EshopCommunity\Application\Controller;
 
+use OxidEsales\Eshop\Application\Model\ArticleList;
 use OxidEsales\Eshop\Core\Registry;
+use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Event\AfterProductSearchEvent;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Search\Event\BeforeProductSearchEvent;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Search\ProductSearchCriteria;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Search\ProductSearchServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Search\EqualsFilter;
+use OxidEsales\EshopCommunity\Internal\Framework\Search\Pagination;
+use OxidEsales\EshopCommunity\Internal\Framework\Search\SearchTerm;
+use OxidEsales\EshopCommunity\Internal\Framework\Search\SortDirection;
+use OxidEsales\EshopCommunity\Internal\Framework\Search\Sorting;
+use Psr\Log\LoggerInterface;
+use Throwable;
 
 /**
  * Articles searching class.
@@ -143,66 +156,111 @@ class SearchController extends \OxidEsales\Eshop\Application\Controller\Frontend
     {
         parent::init();
 
-        // #1184M - special char search
         $searchParameter = Registry::getRequest()->getRequestParameter('searchparam');
         $searchParamForQuery = !empty($searchParameter) ? trim($searchParameter) : null;
 
-        // searching in category ?
         $searchCategory = Registry::getRequest()->getRequestEscapedParameter('searchcnid');
         $initialSearchCat = $searchCategory ? rawurldecode($searchCategory) : null;
         $this->_sSearchCatId = $initialSearchCat;
 
-        // searching in vendor #671
         $searchVendor = Registry::getRequest()->getRequestEscapedParameter('searchvendor');
         $initialSearchVendor = $searchVendor ? rawurldecode($searchVendor) : null;
 
-        // searching in Manufacturer #671
         $searchManufacturer = Registry::getRequest()->getRequestEscapedParameter('searchmanufacturer');
         $initialSearchManufacturer = $searchManufacturer ? rawurldecode($searchManufacturer) : null;
         $this->_sSearchManufacturer = $initialSearchManufacturer;
 
+        $this->_aArticleList = null;
         $this->_blEmptySearch = false;
         if (!$searchParamForQuery && !$initialSearchCat && !$initialSearchVendor && !$initialSearchManufacturer) {
-            //no search string
-            $this->_aArticleList = null;
             $this->_blEmptySearch = true;
 
             return false;
         }
 
-        // config allows to search in Manufacturers ?
         if (!Registry::getConfig()->getConfigParam('bl_perfLoadManufacturerTree')) {
             $initialSearchManufacturer = null;
         }
 
-        // searching ..
-        /** @var \OxidEsales\Eshop\Application\Model\Search $oSearchHandler */
-        $oSearchHandler = oxNew(\OxidEsales\Eshop\Application\Model\Search::class);
-        $oSearchList = $oSearchHandler->getSearchArticles(
-            $searchParamForQuery,
-            $initialSearchCat,
-            $initialSearchVendor,
-            $initialSearchManufacturer,
-            $this->getSortingSql($this->getSortIdent())
-        );
+        $itemsPerPage = max(1, (int) Registry::getConfig()->getConfigParam('iNrofCatArticles'));
 
-        // list of found articles
-        $this->_aArticleList = $oSearchList;
-        $this->_iAllArtCnt = 0;
+        if (ContainerFacade::getParameter('oxid_esales.product_search_enabled')) {
+            if (!ContainerFacade::has(ProductSearchServiceInterface::class)) {
+                ContainerFacade::get(LoggerInterface::class)->warning(
+                    'Product search service is not registered, falling back to legacy search.'
+                );
+            } else {
+                try {
+                    $filters = [];
+                    if ($initialSearchCat) {
+                        $filters[] = new EqualsFilter('oxcatnid', $initialSearchCat);
+                    }
+                    if ($initialSearchVendor) {
+                        $filters[] = new EqualsFilter('oxvendorid', $initialSearchVendor);
+                    }
+                    if ($initialSearchManufacturer) {
+                        $filters[] = new EqualsFilter('oxmanufacturerid', $initialSearchManufacturer);
+                    }
 
-        // skip count calculation if no articles in list found
-        if ($oSearchList->count()) {
-            $this->_iAllArtCnt = $oSearchHandler->getSearchArticleCount(
+                    $sorting = [];
+                    $sortingData = $this->getSorting($this->getSortIdent());
+                    $sortDirection = SortDirection::tryFrom(strtoupper((string) ($sortingData['sortdir'] ?? '')));
+                    if (is_array($sortingData) && !empty($sortingData['sortby']) && $sortDirection !== null) {
+                        $sorting[] = new Sorting($sortingData['sortby'], $sortDirection);
+                    }
+
+                    $criteria = new ProductSearchCriteria(
+                        Pagination::fromPage(
+                            max(1, (int) Registry::getRequest()->getRequestParameter('pgNr') + 1),
+                            $itemsPerPage
+                        ),
+                        new SearchTerm($searchParamForQuery ?? ''),
+                        $filters,
+                        $sorting
+                    );
+
+                    $beforeEvent = ContainerFacade::dispatch(new BeforeProductSearchEvent($criteria));
+                    $result = ContainerFacade::get(ProductSearchServiceInterface::class)
+                        ->search($beforeEvent->getSearchCriteria(), $beforeEvent->getContext());
+                    $afterEvent = ContainerFacade::dispatch(new AfterProductSearchEvent($result));
+
+                    $articleList = oxNew(ArticleList::class);
+                    $articleList->loadIds(array_map('strval', $afterEvent->getSearchResult()->getProductIds()));
+                    $this->_aArticleList = $articleList;
+                    $this->_iAllArtCnt = $afterEvent->getSearchResult()->getTotal();
+                } catch (Throwable $e) {
+                    ContainerFacade::get(LoggerInterface::class)->error(
+                        'Unable to use search service falling back to legacy search.',
+                        ['exception' => $e]
+                    );
+                }
+            }
+        }
+
+        if ($this->_aArticleList === null) {
+            $searchHandler = oxNew(\OxidEsales\Eshop\Application\Model\Search::class);
+            $searchList = $searchHandler->getSearchArticles(
                 $searchParamForQuery,
                 $initialSearchCat,
                 $initialSearchVendor,
-                $initialSearchManufacturer
+                $initialSearchManufacturer,
+                $this->getSortingSql($this->getSortIdent())
             );
+
+            $this->_aArticleList = $searchList;
+            $this->_iAllArtCnt = 0;
+
+            if ($searchList->count()) {
+                $this->_iAllArtCnt = $searchHandler->getSearchArticleCount(
+                    $searchParamForQuery,
+                    $initialSearchCat,
+                    $initialSearchVendor,
+                    $initialSearchManufacturer
+                );
+            }
         }
 
-        $iNrofCatArticles = (int) Registry::getConfig()->getConfigParam('iNrofCatArticles');
-        $iNrofCatArticles = $iNrofCatArticles ?: 1;
-        $this->_iCntPages = ceil($this->_iAllArtCnt / $iNrofCatArticles);
+        $this->_iCntPages = ceil($this->_iAllArtCnt / $itemsPerPage);
     }
 
     /**

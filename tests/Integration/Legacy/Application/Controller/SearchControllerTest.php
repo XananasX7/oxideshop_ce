@@ -65,15 +65,17 @@ final class SearchControllerTest extends IntegrationTestCase
     {
         $capturedCriteria = null;
         $mock = $this->createMock(ProductSearchServiceInterface::class);
-        $mock->method('search')
+        $mock->expects($this->once())
+            ->method('search')
             ->willReturnCallback(function (ProductSearchCriteria $criteria) use (&$capturedCriteria) {
                 $capturedCriteria = $criteria;
                 return new ProductSearchResult([], 0);
             });
 
-        $this->setParameter('oxid_esales.product_search_enabled', true);
-        $this->container->set(ProductSearchServiceInterface::class, $mock);
-        $this->attachContainerToContainerFactory();
+        $this->createContainer();
+        $this->container->setParameter('oxid_esales.product_search_enabled', true);
+        $this->replaceService(ProductSearchServiceInterface::class, $mock);
+        $this->replaceContainerInstance();
 
         Registry::getConfig()->setConfigParam('aSortCols', ['oxtitle']);
         $this->setRequestParameter('searchparam', 'test');
@@ -111,10 +113,10 @@ final class SearchControllerTest extends IntegrationTestCase
             ->method('warning')
             ->with('Product search service is not registered, falling back to legacy search.');
 
-        $this->setParameter('oxid_esales.product_search_enabled', true);
-        $this->container->set(LoggerInterface::class, $logger);
-        $this->container->autowire(LoggerInterface::class, LoggerInterface::class);
-        $this->attachContainerToContainerFactory();
+        $this->createContainer();
+        $this->container->setParameter('oxid_esales.product_search_enabled', true);
+        $this->replaceService(LoggerInterface::class, $logger);
+        $this->replaceContainerInstance();
 
         $this->setRequestParameter('searchparam', $this->productTitle1);
 

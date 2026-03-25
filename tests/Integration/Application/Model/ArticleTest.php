@@ -20,6 +20,8 @@ use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRoleSet;
+use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeWriterServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaViewServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
@@ -380,7 +382,79 @@ final class ArticleTest extends IntegrationTestCase
         $this->assertFalse($gallery['hasMultipleImages']);
     }
 
-    private function addProductMedia(Id $productId, string $fileName, int $position, string $role): void
+    public function testGetIconReturnsAltTextWhenSet(): void
+    {
+        $productId = Id::generate();
+        $this->createPersistedArticle($productId);
+        $iconMedia = $this->addProductMediaAndReturn($productId, 'icon.jpg', 0, ProductMediaRole::ICON);
+        $this->setAltText($iconMedia->getMedia()->getId(), 'icon alt');
+
+        $article = oxNew(Article::class);
+        $article->load((string) $productId);
+
+        $this->assertSame('icon alt', $article->getIcon()->getAttributes()->getAlt());
+    }
+
+    public function testGetIconReturnsNullAltTextWhenNotSet(): void
+    {
+        [$article] = $this->createArticleWithMedia();
+
+        $this->assertFalse($article->getIcon()->getAttributes()->has('alt'));
+    }
+
+    public function testGetThumbnailReturnsAltTextWhenSet(): void
+    {
+        $productId = Id::generate();
+        $this->createPersistedArticle($productId);
+        $thumbMedia = $this->addProductMediaAndReturn($productId, 'thumb.jpg', 0, ProductMediaRole::THUMBNAIL);
+        $this->setAltText($thumbMedia->getMedia()->getId(), 'thumb alt');
+
+        $article = oxNew(Article::class);
+        $article->load((string) $productId);
+
+        $this->assertSame('thumb alt', $article->getThumbnail()->getAttributes()->getAlt());
+    }
+
+    public function testGetMediaReturnsAltTextWhenSet(): void
+    {
+        $productId = Id::generate();
+        $this->createPersistedArticle($productId);
+        $detailMedia = $this->addProductMediaAndReturn($productId, 'detail.jpg', 1, ProductMediaRole::DETAIL);
+        $this->setAltText($detailMedia->getMedia()->getId(), 'detail alt');
+
+        $article = oxNew(Article::class);
+        $article->load((string) $productId);
+
+        $this->assertSame('detail alt', $article->getMedia(1)->getAttributes()->getAlt());
+    }
+
+    public function testGetPictureGalleryReturnsAltTextForEachMedia(): void
+    {
+        $productId = Id::generate();
+        $this->createPersistedArticle($productId);
+        $detail1 = $this->addProductMediaAndReturn($productId, 'detail-1.jpg', 1, ProductMediaRole::DETAIL);
+        $detail2 = $this->addProductMediaAndReturn($productId, 'detail-2.jpg', 2, ProductMediaRole::DETAIL);
+        $this->setAltText($detail1->getMedia()->getId(), 'detail 1 alt');
+        $this->setAltText($detail2->getMedia()->getId(), 'detail 2 alt');
+
+        $article = oxNew(Article::class);
+        $article->load((string) $productId);
+
+        $gallery = $article->getPictureGallery();
+        $altTexts = array_map(fn($view) => $view->getAttributes()->getAlt(), $gallery['mediaItems']);
+
+        $this->assertContains('detail 1 alt', $altTexts);
+        $this->assertContains('detail 2 alt', $altTexts);
+    }
+
+    private function setAltText(Id $mediaId, string $altText): void
+    {
+        $localeCode = ContainerFacade::get(ActiveLocaleProviderInterface::class)->getActiveLocale()->getCode();
+        ContainerFacade::get(MediaAttributeWriterServiceInterface::class)
+            ->set($mediaId, $localeCode, 'alt', $altText);
+    }
+
+    private function addProductMediaAndReturn(Id $productId, string $fileName, int $position, string $role): ProductMedia
     {
         $media = new Media(
             Id::generate(),
@@ -397,5 +471,11 @@ final class ArticleTest extends IntegrationTestCase
         );
         $productMedia->setPosition($position);
         $this->productMediaService->add($productMedia);
+        return $productMedia;
+    }
+
+    private function addProductMedia(Id $productId, string $fileName, int $position, string $role): void
+    {
+        $this->addProductMediaAndReturn($productId, $fileName, $position, $role);
     }
 }

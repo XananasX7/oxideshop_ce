@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service;
 
 use OxidEsales\EshopCommunity\Internal\Domain\Media\Dao\MediaDaoInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeWriterServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Dao\ProductMediaDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaSorting;
@@ -20,17 +21,14 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
     public function __construct(
         private ProductMediaDaoInterface $productMediaDao,
         private MediaDaoInterface $mediaDao,
+        private MediaAttributeWriterServiceInterface $attributeWriterService,
     ) {
     }
 
     public function add(ProductMedia $productMedia): void
     {
-        $this->mediaDao
-            ->add(
-                $productMedia->getMedia()
-            );
-        $this->productMediaDao
-            ->add($productMedia);
+        $this->mediaDao->add($productMedia->getMedia());
+        $this->productMediaDao->add($productMedia);
     }
 
     public function get(Id $mediaId): ProductMedia
@@ -40,6 +38,8 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
 
     public function remove(Id $mediaId): void
     {
+        $productMedia = $this->productMediaDao->get($mediaId);
+        $this->attributeWriterService->removeAllForMedia($productMedia->getMedia()->getId());
         $this->productMediaDao->delete($mediaId);
     }
 
@@ -59,9 +59,7 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
     {
         if (!$productMedia->isActive()) {
             $productMedia->activate();
-            $this->productMediaDao->update(
-                $productMedia
-            );
+            $this->productMediaDao->update($productMedia);
         }
     }
 
@@ -69,9 +67,7 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
     {
         if ($productMedia->isActive()) {
             $productMedia->deactivate();
-            $this->productMediaDao->update(
-                $productMedia
-            );
+            $this->productMediaDao->update($productMedia);
         }
     }
 }

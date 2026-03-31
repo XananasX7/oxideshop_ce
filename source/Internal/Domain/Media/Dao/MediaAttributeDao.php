@@ -26,7 +26,7 @@ readonly class MediaAttributeDao implements MediaAttributeDaoInterface
     ) {
     }
 
-    public function get(Id $mediaId, string $localeCode, int $shopId): MediaAttributes
+    public function getByMediaAndLocale(Id $mediaId, string $localeCode, int $shopId): MediaAttributes
     {
         $rows = $this->queryBuilderFactory
             ->create()
@@ -41,15 +41,15 @@ readonly class MediaAttributeDao implements MediaAttributeDaoInterface
             ->executeQuery()
             ->fetchAllAssociative();
 
-        $attributes = new MediaAttributes();
+        $mapped = [];
         foreach ($rows as $row) {
-            $attributes->add($row['name'], $row['value']);
+            $mapped[$row['name']] = $row['value'];
         }
-        return $attributes;
+        return new MediaAttributes($mapped);
     }
 
     /** @return array<string, MediaAttributes> */
-    public function getByMediaIds(array $mediaIds, string $localeCode, int $shopId): array
+    public function getByMediaIdsAndLocale(array $mediaIds, string $localeCode, int $shopId): array
     {
         if (empty($mediaIds)) {
             return [];
@@ -69,18 +69,18 @@ readonly class MediaAttributeDao implements MediaAttributeDaoInterface
             . ')'
         );
 
-        $result = [];
+        $attributesByMediaId = [];
         foreach ($queryBuilder->executeQuery()->fetchAllAssociative() as $row) {
-            $mediaId = $row['media_id'];
-            if (!isset($result[$mediaId])) {
-                $result[$mediaId] = new MediaAttributes();
-            }
-            $result[$mediaId]->add($row['name'], $row['value']);
+            $attributesByMediaId[$row['media_id']][$row['name']] = $row['value'];
         }
-        return $result;
+
+        return array_map(
+            fn(array $attributes) => new MediaAttributes($attributes),
+            $attributesByMediaId
+        );
     }
 
-    public function save(MediaAttribute $attribute): void
+    public function upsert(MediaAttribute $attribute): void
     {
         $this->connectionFactory->create()->transactional(function () use ($attribute): void {
             $this->delete(

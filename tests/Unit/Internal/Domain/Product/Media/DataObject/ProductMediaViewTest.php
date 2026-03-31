@@ -24,9 +24,13 @@ final class ProductMediaViewTest extends TestCase
 
     public function testGetAttributesReturnsProvidedCollection(): void
     {
-        $attributes = new MediaAttributes();
-        $attributes->add('alt', 'my alt text');
-        $view = new ProductMediaView('detail', 'icon', 'zoom', 'thumbnail', $attributes);
+        $view = new ProductMediaView(
+            'detail',
+            'icon',
+            'zoom',
+            'thumbnail',
+            new MediaAttributes(['alt' => 'my alt text'])
+        );
 
         $this->assertSame('my alt text', $view->getAttributes()->getAlt());
     }

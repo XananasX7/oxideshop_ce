@@ -13,15 +13,15 @@ use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
 
 interface MediaAttributeDaoInterface
 {
-    public function get(Id $mediaId, string $localeCode, int $shopId): MediaAttributes;
+    public function getByMediaAndLocale(Id $mediaId, string $localeCode, int $shopId): MediaAttributes;
 
     /**
      * @param Id[] $mediaIds
      * @return array<string, MediaAttributes>
      */
-    public function getByMediaIds(array $mediaIds, string $localeCode, int $shopId): array;
+    public function getByMediaIdsAndLocale(array $mediaIds, string $localeCode, int $shopId): array;
 
-    public function save(MediaAttribute $attribute): void;
+    public function upsert(MediaAttribute $attribute): void;
 
     public function delete(Id $mediaId, string $name, string $localeCode, int $shopId): void;
 

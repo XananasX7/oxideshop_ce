@@ -10,12 +10,13 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service;
 
 use Doctrine\Common\Collections\ArrayCollection;
+use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaPath;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\MediaUrlGeneratorInterface;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeReaderServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Dao\ProductMediaDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Dao\EntryDoesNotExistDaoException;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
@@ -37,7 +38,8 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
         private ThemeSettingDaoInterface $themeSettingDao,
         private ShopAdapterInterface $shopAdapter,
         private ContextInterface $context,
-        private MediaAttributeReaderServiceInterface $attributeReader,
+        private MediaAttributeServiceInterface $attributeService,
+        private ActiveLocaleProviderInterface $activeLocaleProvider,
     ) {
     }
 
@@ -95,7 +97,7 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
         $media = $productMedia->getMedia();
         return $this->createMediaView(
             $media,
-            $this->attributeReader->getForMedia($media->getId()),
+            $this->attributeService->get($media, $this->activeLocaleProvider->getActiveLocale()),
             false
         );
     }
@@ -127,12 +129,12 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
 
     private function resolveAttributesForMediaBatch(ArrayCollection $productMediaCollection): array
     {
-        $mediaIds = [];
+        $mediaList = [];
         foreach ($productMediaCollection as $productMedia) {
-            $mediaIds[] = $productMedia->getMedia()->getId();
+            $mediaList[] = $productMedia->getMedia();
         }
 
-        return $this->attributeReader->getForMediaIds($mediaIds);
+        return $this->attributeService->getList($mediaList, $this->activeLocaleProvider->getActiveLocale());
     }
 
     private function createFallbackMedia(): Media

@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service;
 
 use OxidEsales\EshopCommunity\Internal\Domain\Media\Dao\MediaDaoInterface;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeWriterServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Dao\ProductMediaDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaSorting;
@@ -21,7 +21,7 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
     public function __construct(
         private ProductMediaDaoInterface $productMediaDao,
         private MediaDaoInterface $mediaDao,
-        private MediaAttributeWriterServiceInterface $attributeWriterService,
+        private MediaAttributeServiceInterface $attributeService,
     ) {
     }
 
@@ -36,10 +36,16 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
         return $this->productMediaDao->get($mediaId);
     }
 
+    /** @return ProductMedia[] */
+    public function getByProduct(Id $productId): array
+    {
+        return $this->productMediaDao->getAll($productId)->toArray();
+    }
+
     public function remove(Id $mediaId): void
     {
         $productMedia = $this->productMediaDao->get($mediaId);
-        $this->attributeWriterService->removeAllForMedia($productMedia->getMedia()->getId());
+        $this->attributeService->remove($productMedia->getMedia());
         $this->productMediaDao->delete($mediaId);
     }
 

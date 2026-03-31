@@ -16,7 +16,7 @@ use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRoleSet;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeWriterServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaViewServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Config\Dao\ShopConfigurationSettingDaoInterface;
@@ -284,11 +284,11 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
             2,
             ProductMediaRole::DETAIL
         );
-        $localeCode = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale()->getCode();
-        $this->get(MediaAttributeWriterServiceInterface::class)
-            ->set($media1->getMedia()->getId(), $localeCode, 'alt', 'alt for a');
-        $this->get(MediaAttributeWriterServiceInterface::class)
-            ->set($media2->getMedia()->getId(), $localeCode, 'alt', 'alt for b');
+        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        $this->get(MediaAttributeServiceInterface::class)
+            ->set($media1->getMedia(), $locale, 'alt', 'alt for a');
+        $this->get(MediaAttributeServiceInterface::class)
+            ->set($media2->getMedia(), $locale, 'alt', 'alt for b');
 
         $results = $this->get(ProductMediaViewServiceInterface::class)
             ->getAllByRole($productId, ProductMediaRole::from(ProductMediaRole::DETAIL));
@@ -349,10 +349,10 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
             1,
             ProductMediaRole::DETAIL
         );
-        $localeCode = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale()->getCode();
-        $this->get(MediaAttributeWriterServiceInterface::class)->set(
-            $productMedia->getMedia()->getId(),
-            $localeCode,
+        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        $this->get(MediaAttributeServiceInterface::class)->set(
+            $productMedia->getMedia(),
+            $locale,
             'alt',
             'my alt text'
         );
@@ -380,10 +380,10 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
             1,
             ProductMediaRole::DETAIL
         );
-        $localeCode = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale()->getCode();
-        $this->get(MediaAttributeWriterServiceInterface::class)->set(
-            $productMedia->getMedia()->getId(),
-            $localeCode,
+        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        $this->get(MediaAttributeServiceInterface::class)->set(
+            $productMedia->getMedia(),
+            $locale,
             'alt',
             'position alt text'
         );

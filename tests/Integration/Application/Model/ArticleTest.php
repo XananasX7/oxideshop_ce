@@ -21,7 +21,7 @@ use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMe
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRoleSet;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeWriterServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaViewServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
@@ -387,7 +387,7 @@ final class ArticleTest extends IntegrationTestCase
         $productId = Id::generate();
         $this->createPersistedArticle($productId);
         $iconMedia = $this->addProductMediaAndReturn($productId, 'icon.jpg', 0, ProductMediaRole::ICON);
-        $this->setAltText($iconMedia->getMedia()->getId(), 'icon alt');
+        $this->setAltText($iconMedia->getMedia(), 'icon alt');
 
         $article = oxNew(Article::class);
         $article->load((string) $productId);
@@ -407,7 +407,7 @@ final class ArticleTest extends IntegrationTestCase
         $productId = Id::generate();
         $this->createPersistedArticle($productId);
         $thumbMedia = $this->addProductMediaAndReturn($productId, 'thumb.jpg', 0, ProductMediaRole::THUMBNAIL);
-        $this->setAltText($thumbMedia->getMedia()->getId(), 'thumb alt');
+        $this->setAltText($thumbMedia->getMedia(), 'thumb alt');
 
         $article = oxNew(Article::class);
         $article->load((string) $productId);
@@ -420,7 +420,7 @@ final class ArticleTest extends IntegrationTestCase
         $productId = Id::generate();
         $this->createPersistedArticle($productId);
         $detailMedia = $this->addProductMediaAndReturn($productId, 'detail.jpg', 1, ProductMediaRole::DETAIL);
-        $this->setAltText($detailMedia->getMedia()->getId(), 'detail alt');
+        $this->setAltText($detailMedia->getMedia(), 'detail alt');
 
         $article = oxNew(Article::class);
         $article->load((string) $productId);
@@ -434,8 +434,8 @@ final class ArticleTest extends IntegrationTestCase
         $this->createPersistedArticle($productId);
         $detail1 = $this->addProductMediaAndReturn($productId, 'detail-1.jpg', 1, ProductMediaRole::DETAIL);
         $detail2 = $this->addProductMediaAndReturn($productId, 'detail-2.jpg', 2, ProductMediaRole::DETAIL);
-        $this->setAltText($detail1->getMedia()->getId(), 'detail 1 alt');
-        $this->setAltText($detail2->getMedia()->getId(), 'detail 2 alt');
+        $this->setAltText($detail1->getMedia(), 'detail 1 alt');
+        $this->setAltText($detail2->getMedia(), 'detail 2 alt');
 
         $article = oxNew(Article::class);
         $article->load((string) $productId);
@@ -447,15 +447,19 @@ final class ArticleTest extends IntegrationTestCase
         $this->assertContains('detail 2 alt', $altTexts);
     }
 
-    private function setAltText(Id $mediaId, string $altText): void
+    private function setAltText(Media $media, string $altText): void
     {
-        $localeCode = ContainerFacade::get(ActiveLocaleProviderInterface::class)->getActiveLocale()->getCode();
-        ContainerFacade::get(MediaAttributeWriterServiceInterface::class)
-            ->set($mediaId, $localeCode, 'alt', $altText);
+        $locale = ContainerFacade::get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        ContainerFacade::get(MediaAttributeServiceInterface::class)
+            ->set($media, $locale, 'alt', $altText);
     }
 
-    private function addProductMediaAndReturn(Id $productId, string $fileName, int $position, string $role): ProductMedia
-    {
+    private function addProductMediaAndReturn(
+        Id $productId,
+        string $fileName,
+        int $position,
+        string $role
+    ): ProductMedia {
         $media = new Media(
             Id::generate(),
             new MediaPath(Path::join('out', 'pictures', 'media', $fileName)),

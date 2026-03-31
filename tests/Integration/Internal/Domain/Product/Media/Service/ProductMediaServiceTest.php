@@ -13,8 +13,7 @@ use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProvide
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaPath;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeWriterServiceInterface;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeReaderServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRoleSet;
@@ -76,14 +75,14 @@ final class ProductMediaServiceTest extends TestCase
 
     public function testRemove(): void
     {
-        $mediaId = $this->productMedia->getMedia()->getId();
-        $localeCode = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale()->getCode();
-        $writerService = $this->get(MediaAttributeWriterServiceInterface::class);
-        $writerService->set($mediaId, $localeCode, 'alt', 'some alt');
+        $media = $this->productMedia->getMedia();
+        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        $attributeService = $this->get(MediaAttributeServiceInterface::class);
+        $attributeService->set($media, $locale, 'alt', 'some alt');
 
         $this->service->remove($this->productMedia->getId());
 
-        $this->assertFalse($this->get(MediaAttributeReaderServiceInterface::class)->getForMedia($mediaId)->has('alt'));
+        $this->assertFalse($attributeService->get($media, $locale)->has('alt'));
     }
 
     public function testActivate(): void

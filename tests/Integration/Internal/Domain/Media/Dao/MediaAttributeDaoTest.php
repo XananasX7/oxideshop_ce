@@ -46,9 +46,9 @@ final class MediaAttributeDaoTest extends TestCase
     public function testSaveAndGet(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'some alt text'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'some alt text'));
 
-        $result = $this->dao->get($mediaId, 'de_DE', 1);
+        $result = $this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1);
 
         $this->assertTrue($result->has('alt'));
         $this->assertSame('some alt text', $result->get('alt'));
@@ -57,21 +57,21 @@ final class MediaAttributeDaoTest extends TestCase
     public function testSaveUpdatesExistingEntry(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'original'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'original'));
 
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'updated value'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'updated value'));
 
-        $result = $this->dao->get($mediaId, 'de_DE', 1);
+        $result = $this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1);
         $this->assertSame('updated value', $result->get('alt'));
     }
 
     public function testGetReturnsAllAttributesForMedia(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'alt value'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'title', 'title value'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'alt value'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'title', 'title value'));
 
-        $result = $this->dao->get($mediaId, 'de_DE', 1);
+        $result = $this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1);
 
         $this->assertTrue($result->has('alt'));
         $this->assertTrue($result->has('title'));
@@ -81,7 +81,7 @@ final class MediaAttributeDaoTest extends TestCase
 
     public function testGetReturnsEmptyAttributesWhenNoneExist(): void
     {
-        $result = $this->dao->get($this->createMedia(), 'de_DE', 1);
+        $result = $this->dao->getByMediaAndLocale($this->createMedia(), 'de_DE', 1);
 
         $this->assertFalse($result->has('alt'));
     }
@@ -89,10 +89,10 @@ final class MediaAttributeDaoTest extends TestCase
     public function testGetIgnoresOtherLocales(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'german'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'en_GB', 1, 'alt', 'english'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'german'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'en_GB', 1, 'alt', 'english'));
 
-        $result = $this->dao->get($mediaId, 'de_DE', 1);
+        $result = $this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1);
 
         $this->assertSame('german', $result->get('alt'));
     }
@@ -100,10 +100,10 @@ final class MediaAttributeDaoTest extends TestCase
     public function testGetIgnoresOtherShops(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'shop 1'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 2, 'alt', 'shop 2'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'shop 1'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 2, 'alt', 'shop 2'));
 
-        $result = $this->dao->get($mediaId, 'de_DE', 1);
+        $result = $this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1);
 
         $this->assertSame('shop 1', $result->get('alt'));
     }
@@ -112,11 +112,11 @@ final class MediaAttributeDaoTest extends TestCase
     {
         $mediaId1 = $this->createMedia();
         $mediaId2 = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId1, 'de_DE', 1, 'alt', 'alt 1'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId1, 'de_DE', 1, 'title', 'title 1'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId2, 'de_DE', 1, 'alt', 'alt 2'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId1, 'de_DE', 1, 'alt', 'alt 1'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId1, 'de_DE', 1, 'title', 'title 1'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId2, 'de_DE', 1, 'alt', 'alt 2'));
 
-        $result = $this->dao->getByMediaIds([$mediaId1, $mediaId2], 'de_DE', 1);
+        $result = $this->dao->getByMediaIdsAndLocale([$mediaId1, $mediaId2], 'de_DE', 1);
 
         $this->assertSame('alt 1', $result[(string) $mediaId1]->get('alt'));
         $this->assertSame('title 1', $result[(string) $mediaId1]->get('title'));
@@ -125,41 +125,41 @@ final class MediaAttributeDaoTest extends TestCase
 
     public function testGetByMediaIdsReturnsEmptyForNoMediaIds(): void
     {
-        $this->assertSame([], $this->dao->getByMediaIds([], 'de_DE', 1));
+        $this->assertSame([], $this->dao->getByMediaIdsAndLocale([], 'de_DE', 1));
     }
 
     public function testDelete(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'some alt text'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'some alt text'));
 
         $this->dao->delete($mediaId, 'alt', 'de_DE', 1);
 
-        $this->assertFalse($this->dao->get($mediaId, 'de_DE', 1)->has('alt'));
+        $this->assertFalse($this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1)->has('alt'));
     }
 
     public function testDeleteAllForMedia(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'german'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId, 'en_GB', 1, 'alt', 'english'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'de_DE', 1, 'alt', 'german'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId, 'en_GB', 1, 'alt', 'english'));
 
         $this->dao->deleteAllForMedia($mediaId);
 
-        $this->assertFalse($this->dao->get($mediaId, 'de_DE', 1)->has('alt'));
-        $this->assertFalse($this->dao->get($mediaId, 'en_GB', 1)->has('alt'));
+        $this->assertFalse($this->dao->getByMediaAndLocale($mediaId, 'de_DE', 1)->has('alt'));
+        $this->assertFalse($this->dao->getByMediaAndLocale($mediaId, 'en_GB', 1)->has('alt'));
     }
 
     public function testDeleteAllForMediaDoesNotAffectOtherMedia(): void
     {
         $mediaId1 = $this->createMedia();
         $mediaId2 = $this->createMedia();
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId1, 'de_DE', 1, 'alt', 'to delete'));
-        $this->dao->save(new MediaAttribute(Id::generate(), $mediaId2, 'de_DE', 1, 'alt', 'to keep'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId1, 'de_DE', 1, 'alt', 'to delete'));
+        $this->dao->upsert(new MediaAttribute(Id::generate(), $mediaId2, 'de_DE', 1, 'alt', 'to keep'));
 
         $this->dao->deleteAllForMedia($mediaId1);
 
-        $this->assertSame('to keep', $this->dao->get($mediaId2, 'de_DE', 1)->get('alt'));
+        $this->assertSame('to keep', $this->dao->getByMediaAndLocale($mediaId2, 'de_DE', 1)->get('alt'));
     }
 
     private function createMedia(): Id

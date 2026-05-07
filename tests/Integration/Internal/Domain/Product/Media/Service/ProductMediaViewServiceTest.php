@@ -418,6 +418,82 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
         $this->assertFalse(reset($results)->getAttributes()->has('alt'));
     }
 
+    public function testGetAllForProductReturnsIconThumbnailAndDetails(): void
+    {
+        $result = $this->get(ProductMediaViewServiceInterface::class)
+            ->getAllForProduct($this->productId);
+
+        $this->assertEquals(
+            $this->expectedUrlFor(self::CONFIG_KEY_ICON_SIZE, 'icon.jpg'),
+            $result->getIcon()->getIconUrl()
+        );
+        $this->assertEquals(
+            $this->expectedUrlFor(self::CONFIG_KEY_THUMBNAIL_SIZE, 'thumb.jpg'),
+            $result->getThumbnail()->getThumbnailUrl()
+        );
+        $this->assertCount(3, $result->getDetailImages());
+    }
+
+    public function testGetAllForProductReturnsFallbackWhenNoMedia(): void
+    {
+        $result = $this->get(ProductMediaViewServiceInterface::class)
+            ->getAllForProduct(Id::generate());
+
+        $this->assertTrue($result->getIcon()->isFallback());
+        $this->assertTrue($result->getThumbnail()->isFallback());
+        $this->assertEmpty($result->getDetailImages());
+    }
+
+    public function testGetAllForProductReturnsAltTexts(): void
+    {
+        $productId = Id::generate();
+        $iconMedia = $this->addProductMediaAndReturn(
+            $productId,
+            Path::join('out', 'pictures', 'media', 'all-icon.jpg'),
+            0,
+            ProductMediaRole::ICON
+        );
+        $detailMedia = $this->addProductMediaAndReturn(
+            $productId,
+            Path::join('out', 'pictures', 'media', 'all-detail.jpg'),
+            1,
+            ProductMediaRole::DETAIL
+        );
+
+        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        $this->get(MediaAttributeServiceInterface::class)
+            ->set($iconMedia->getMedia(), $locale, 'alt', 'icon alt');
+        $this->get(MediaAttributeServiceInterface::class)
+            ->set($detailMedia->getMedia(), $locale, 'alt', 'detail alt');
+
+        $result = $this->get(ProductMediaViewServiceInterface::class)
+            ->getAllForProduct($productId);
+
+        $this->assertSame('icon alt', $result->getIcon()->getAttributes()->getAlt());
+        $detailViews = $result->getDetailImages();
+        $this->assertSame('detail alt', reset($detailViews)->getAttributes()->getAlt());
+    }
+
+    public function testGetAllForProductFallsBackToFirstActiveForIcon(): void
+    {
+        $productId = Id::generate();
+        $this->addProductMedia(
+            $productId,
+            Path::join('out', 'pictures', 'media', 'only-detail.jpg'),
+            1,
+            ProductMediaRole::DETAIL
+        );
+
+        $result = $this->get(ProductMediaViewServiceInterface::class)
+            ->getAllForProduct($productId);
+
+        $this->assertFalse($result->getIcon()->isFallback());
+        $this->assertEquals(
+            $this->expectedUrlFor(self::CONFIG_KEY_DETAIL_IMAGE_SIZE, 'only-detail.jpg'),
+            $result->getIcon()->getDetailUrl()
+        );
+    }
+
     private function setupTestData(): void
     {
         $this->addProductMedia(

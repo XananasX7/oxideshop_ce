@@ -19,8 +19,8 @@ use OxidEsales\Eshop\Core\TableViewNameGenerator;
 use OxidEsales\EshopCommunity\Core\DatabaseProvider;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Dao\ProductMediaDaoInterface;
-use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaView;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaViewSet;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaViewServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
 use OxidEsales\EshopCommunity\Internal\Transition\ShopEvents\AfterModelUpdateEvent;
@@ -47,6 +47,8 @@ class Article extends MultiLanguageModel implements ArticleInterface, IUrl
      * @var string
      */
     protected $_sClassName = 'oxarticle';
+
+    private ?ProductMediaViewSet $productMediaViewSet = null;
 
     /**
      * Set $_blUseLazyLoading to true if you want to load only actually used fields not full object, depending on views.
@@ -2380,10 +2382,7 @@ class Article extends MultiLanguageModel implements ArticleInterface, IUrl
      */
     public function getPictureGallery()
     {
-        $mediaItems = ContainerFacade::get(ProductMediaViewServiceInterface::class)->getAllByRole(
-            Id::fromString($this->getId()),
-            ProductMediaRole::from(ProductMediaRole::DETAIL)
-        );
+        $mediaItems = $this->getProductMediaViewSet()->getDetailImages();
         $activeMedia = $this->determineActiveMedia($mediaItems);
 
         return [
@@ -3096,18 +3095,24 @@ class Article extends MultiLanguageModel implements ArticleInterface, IUrl
 
     public function getIcon(): ProductMediaView
     {
-        return ContainerFacade::get(ProductMediaViewServiceInterface::class)->getByRole(
-            Id::fromString($this->getId()),
-            ProductMediaRole::from(ProductMediaRole::ICON)
-        );
+        return $this->getProductMediaViewSet()->getIcon();
     }
 
     public function getThumbnail(): ProductMediaView
     {
-        return ContainerFacade::get(ProductMediaViewServiceInterface::class)->getByRole(
-            Id::fromString($this->getId()),
-            ProductMediaRole::from(ProductMediaRole::THUMBNAIL)
-        );
+        return $this->getProductMediaViewSet()->getThumbnail();
+    }
+
+    private function getProductMediaViewSet(): ProductMediaViewSet
+    {
+        if ($this->productMediaViewSet === null) {
+            startProfile('getProductMediaViewSet');
+            $this->productMediaViewSet = ContainerFacade::get(ProductMediaViewServiceInterface::class)
+                ->getAllForProduct(Id::fromString($this->getId()));
+            stopProfile('getProductMediaViewSet');
+        }
+
+        return $this->productMediaViewSet;
     }
 
 

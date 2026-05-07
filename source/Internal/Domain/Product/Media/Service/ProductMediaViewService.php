@@ -11,44 +11,35 @@ namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service;
 
 use Doctrine\Common\Collections\ArrayCollection;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaPath;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\MediaUrlGeneratorInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Dao\ProductMediaDaoInterface;
-use OxidEsales\EshopCommunity\Internal\Framework\Dao\EntryDoesNotExistDaoException;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaView;
-use OxidEsales\EshopCommunity\Internal\Framework\Config\Dao\ShopConfigurationSettingDaoInterface;
-use OxidEsales\EshopCommunity\Internal\Framework\Theme\Config\Dao\ThemeSettingDaoInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaViewSet;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Factory\ProductMediaViewFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
-use OxidEsales\EshopCommunity\Internal\Transition\Adapter\ShopAdapterInterface;
-use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
-use Symfony\Component\Filesystem\Path;
 
 readonly class ProductMediaViewService implements ProductMediaViewServiceInterface
 {
     public function __construct(
         private ProductMediaDaoInterface $productMediaDao,
-        private MediaUrlGeneratorInterface $mediaUrlGenerator,
-        private ShopConfigurationSettingDaoInterface $shopConfigurationSettingDao,
-        private ThemeSettingDaoInterface $themeSettingDao,
-        private ShopAdapterInterface $shopAdapter,
-        private ContextInterface $context,
         private MediaAttributeServiceInterface $attributeService,
         private ActiveLocaleProviderInterface $activeLocaleProvider,
+        private ProductMediaViewFactoryInterface $viewFactory,
     ) {
     }
 
     public function getByRole(Id $productId, ProductMediaRole $role): ProductMediaView
     {
         $productMedia = $this->getMediaWithFallback($productId, $role);
-        return $productMedia
-            ? $this->createMediaViewWithAllSizes($productMedia)
-            : $this->createFallbackMediaView();
+
+        if (!$productMedia) {
+            return $this->viewFactory->createFallback();
+        }
+
+        return $this->createViewWithResolvedAttributes($productMedia);
     }
 
     public function getByPosition(Id $productId, int $position): ProductMediaView
@@ -56,10 +47,10 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
         $productMedia = $this->productMediaDao->getActiveByPosition($productId, $position);
 
         if (!$productMedia) {
-            return $this->createFallbackMediaView();
+            return $this->viewFactory->createFallback();
         }
 
-        return $this->createMediaViewWithAllSizes($productMedia);
+        return $this->createViewWithResolvedAttributes($productMedia);
     }
 
     /** @return array<string, ProductMediaView> */
@@ -72,18 +63,21 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
 
         $resolvedAttributes = $this->resolveAttributesForMediaBatch($productMediaCollection);
 
-        $mediaViews = [];
-        foreach ($productMediaCollection as $productMedia) {
-            $media = $productMedia->getMedia();
-            $mediaId = (string) $media->getId();
-            $mediaViews[$mediaId] = $this->createMediaView(
-                $media,
-                $resolvedAttributes[$mediaId] ?? new MediaAttributes(),
-                false
-            );
+        return $this->buildMediaViewMap($productMediaCollection, $resolvedAttributes);
+    }
+
+    public function getAllForProduct(Id $productId): ProductMediaViewSet
+    {
+        $allActive = $this->productMediaDao->getAllActive($productId);
+
+        if ($allActive->isEmpty()) {
+            $fallback = $this->viewFactory->createFallback();
+            return new ProductMediaViewSet($fallback, $fallback, []);
         }
 
-        return $mediaViews;
+        $resolvedAttributes = $this->resolveAttributesForMediaBatch($allActive);
+
+        return $this->resolveMediaViewsByRole($allActive, $resolvedAttributes);
     }
 
     private function getMediaWithFallback(Id $productId, ProductMediaRole $role): ?ProductMedia
@@ -92,39 +86,68 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
         return $productMedia ?: $this->productMediaDao->getFirstActive($productId);
     }
 
-    private function createMediaViewWithAllSizes(ProductMedia $productMedia): ProductMediaView
+    private function createViewWithResolvedAttributes(ProductMedia $productMedia): ProductMediaView
     {
         $media = $productMedia->getMedia();
-        return $this->createMediaView(
-            $media,
-            $this->attributeService->get($media, $this->activeLocaleProvider->getActiveLocale()),
-            false
-        );
+        $attributes = $this->attributeService->get($media, $this->activeLocaleProvider->getActiveLocale());
+
+        return $this->viewFactory->createForMedia($media, $attributes);
     }
 
-    private function createFallbackMediaView(): ProductMediaView
+    private function createViewForProductMedia(ProductMedia $productMedia, array $resolvedAttributes): ProductMediaView
     {
-        return $this->createMediaView($this->createFallbackMedia(), new MediaAttributes(), true);
+        $media = $productMedia->getMedia();
+        $mediaId = (string) $media->getId();
+
+        return $this->viewFactory->createForMedia(
+            $media,
+            $resolvedAttributes[$mediaId] ?? new MediaAttributes()
+        );
     }
 
-    private function createMediaView(
-        Media $media,
-        MediaAttributes $attributes,
-        bool $isFallback
-    ): ProductMediaView {
-        $detailSize = $this->getConfiguredSize('sDetailImageSize');
-        $iconSize = $this->getConfiguredSize('sIconsize');
-        $zoomSize = $this->getConfiguredSize('sZoomImageSize');
-        $thumbnailSize = $this->getConfiguredSize('sThumbnailsize');
+    private function buildMediaViewMap(ArrayCollection $productMediaCollection, array $resolvedAttributes): array
+    {
+        $mediaViews = [];
+        foreach ($productMediaCollection as $productMedia) {
+            $mediaId = (string) $productMedia->getMedia()->getId();
+            $mediaViews[$mediaId] = $this->createViewForProductMedia($productMedia, $resolvedAttributes);
+        }
 
-        return new ProductMediaView(
-            detailUrl: $this->mediaUrlGenerator->generateSizedImageUrl($media, $detailSize),
-            iconUrl: $this->mediaUrlGenerator->generateSizedImageUrl($media, $iconSize),
-            zoomUrl: $this->mediaUrlGenerator->generateSizedImageUrl($media, $zoomSize),
-            thumbnailUrl: $this->mediaUrlGenerator->generateSizedImageUrl($media, $thumbnailSize),
-            attributes: $attributes,
-            isFallback: $isFallback,
-        );
+        return $mediaViews;
+    }
+
+    private function resolveMediaViewsByRole(ArrayCollection $allActive, array $resolvedAttributes): ProductMediaViewSet
+    {
+        $iconRole = ProductMediaRole::from(ProductMediaRole::ICON);
+        $thumbnailRole = ProductMediaRole::from(ProductMediaRole::THUMBNAIL);
+        $detailRole = ProductMediaRole::from(ProductMediaRole::DETAIL);
+
+        $icon = null;
+        $thumbnail = null;
+        $details = [];
+
+        foreach ($allActive as $productMedia) {
+            $roleSet = $productMedia->getRoleSet();
+
+            if (!$icon && $roleSet->has($iconRole)) {
+                $icon = $this->createViewForProductMedia($productMedia, $resolvedAttributes);
+            }
+            if (!$thumbnail && $roleSet->has($thumbnailRole)) {
+                $thumbnail = $this->createViewForProductMedia($productMedia, $resolvedAttributes);
+            }
+            if ($roleSet->has($detailRole)) {
+                $mediaId = (string) $productMedia->getMedia()->getId();
+                $details[$mediaId] = $this->createViewForProductMedia($productMedia, $resolvedAttributes);
+            }
+        }
+
+        if (!$icon || !$thumbnail) {
+            $firstActiveView = $this->createViewForProductMedia($allActive->first(), $resolvedAttributes);
+            $icon = $icon ?? $firstActiveView;
+            $thumbnail = $thumbnail ?? $firstActiveView;
+        }
+
+        return new ProductMediaViewSet($icon, $thumbnail, $details);
     }
 
     private function resolveAttributesForMediaBatch(ArrayCollection $productMediaCollection): array
@@ -135,45 +158,5 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
         }
 
         return $this->attributeService->getList($mediaList, $this->activeLocaleProvider->getActiveLocale());
-    }
-
-    private function createFallbackMedia(): Media
-    {
-        $fallbackFilename = $this->getFallbackFilename();
-        $mimeType = str_ends_with($fallbackFilename, '.webp') ? 'image/webp' : 'image/jpeg';
-
-        return new Media(
-            Id::generate(),
-            new MediaPath(Path::join('out', 'pictures', 'media', $fallbackFilename)),
-            new MediaType($mimeType)
-        );
-    }
-
-    private function getFallbackFilename(): string
-    {
-        $convertToWebP = $this->shopConfigurationSettingDao->get(
-            'blConvertImagesToWebP',
-            $this->context->getCurrentShopId()
-        );
-
-        return $convertToWebP->getValue() ? 'nopic.webp' : 'nopic.jpg';
-    }
-
-    private function getConfiguredSize(string $sizeConfigKey): string
-    {
-        try {
-            $setting = $this->themeSettingDao->get(
-                $sizeConfigKey,
-                $this->context->getCurrentShopId(),
-                $this->shopAdapter->getActiveThemeId()
-            );
-        } catch (EntryDoesNotExistDaoException $e) {
-            $setting = $this->shopConfigurationSettingDao->get(
-                $sizeConfigKey,
-                $this->context->getCurrentShopId()
-            );
-        }
-
-        return (string) $setting->getValue();
     }
 }

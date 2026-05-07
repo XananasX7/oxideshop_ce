@@ -9,6 +9,9 @@ services:
   OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Factory\ProductMediaFactoryInterface:
       class: OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Factory\ProductMediaFactory
 
+  OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Factory\ProductMediaViewFactoryInterface:
+    class: OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Factory\ProductMediaViewFactory
+
   OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaServiceInterface:
     class: OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaService
     public: true

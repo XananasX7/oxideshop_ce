@@ -9,6 +9,7 @@ namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service;
 
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaView;
+use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaViewSet;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
 
 interface ProductMediaViewServiceInterface
@@ -19,4 +20,6 @@ interface ProductMediaViewServiceInterface
     public function getAllByRole(Id $productId, ProductMediaRole $role): array;
 
     public function getByPosition(Id $productId, int $position): ProductMediaView;
+
+    public function getAllForProduct(Id $productId): ProductMediaViewSet;
 }

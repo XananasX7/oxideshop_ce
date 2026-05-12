@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Internal\Domain\Media\Service;
 
-use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataObject\Locale;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\Dao\MediaAttributeDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
@@ -25,40 +24,22 @@ readonly class MediaAttributeService implements MediaAttributeServiceInterface
     ) {
     }
 
-    public function get(Media $media, Locale $locale): MediaAttributes
+    public function getAttributes(Media $media, string $localeCode): MediaAttributes
     {
-        return $this->attributeDao->getByMediaAndLocale(
+        return $this->attributeDao->getAttributes(
             $media->getId(),
-            $locale->getCode(),
+            $localeCode,
             $this->context->getCurrentShopId()
         );
     }
 
-    public function getList(array $mediaList, Locale $locale): array
+    public function save(string $name, string $value, Media $media, string $localeCode): void
     {
-        $mediaIds = array_map(fn(Media $media) => $media->getId(), $mediaList);
-
-        return $this->attributeDao->getByMediaIdsAndLocale(
-            $mediaIds,
-            $locale->getCode(),
-            $this->context->getCurrentShopId()
-        );
-    }
-
-    public function set(Media $media, Locale $locale, string $name, string $value): void
-    {
-        $value = trim($value);
-
-        if ($value === '') {
-            $this->deleteAttribute($media, $locale, $name);
-            return;
-        }
-
-        $this->attributeDao->upsert(
+        $this->attributeDao->save(
             new MediaAttribute(
                 Id::generate(),
                 $media->getId(),
-                $locale->getCode(),
+                $localeCode,
                 $this->context->getCurrentShopId(),
                 $name,
                 $value
@@ -66,13 +47,13 @@ readonly class MediaAttributeService implements MediaAttributeServiceInterface
         );
     }
 
-    public function remove(Media $media): void
+    public function delete(string $name, Media $media, string $localeCode): void
     {
-        $this->attributeDao->deleteAllForMedia($media->getId());
-    }
-
-    private function deleteAttribute(Media $media, Locale $locale, string $name): void
-    {
-        $this->attributeDao->delete($media->getId(), $name, $locale->getCode(), $this->context->getCurrentShopId());
+        $this->attributeDao->delete(
+            $name,
+            $media->getId(),
+            $localeCode,
+            $this->context->getCurrentShopId()
+        );
     }
 }

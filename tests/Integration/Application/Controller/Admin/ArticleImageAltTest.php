@@ -169,8 +169,8 @@ final class ArticleImageAltTest extends IntegrationTestCase
         $controller->save();
 
         $dao = $this->get(MediaAttributeDaoInterface::class);
-        $this->assertSame('selected', $dao->getByMediaAndLocale($selectedMediaId, 'de_DE', 1)->getAlt());
-        $this->assertFalse($dao->getByMediaAndLocale($otherMediaId, 'de_DE', 1)->has('alt'));
+        $this->assertSame('selected', $dao->getAttributes($selectedMediaId, 'de_DE', 1)->getAlt());
+        $this->assertFalse($dao->getAttributes($otherMediaId, 'de_DE', 1)->has('alt'));
     }
 
     public function testSaveRemovesAltWhenTextIsEmpty(): void
@@ -205,7 +205,7 @@ final class ArticleImageAltTest extends IntegrationTestCase
 
         $this->assertFalse(
             $this->get(MediaAttributeDaoInterface::class)
-                ->getByMediaAndLocale($mediaId, 'de_DE', 1)
+                ->getAttributes($mediaId, 'de_DE', 1)
                 ->has('alt')
         );
     }

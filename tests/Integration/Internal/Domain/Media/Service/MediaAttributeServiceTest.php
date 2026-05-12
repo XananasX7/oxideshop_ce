@@ -55,28 +55,10 @@ final class MediaAttributeServiceTest extends TestCase
 
     public function testGetReturnsAllAttributes(): void
     {
-        $this->dao->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $this->media->getId(),
-                $this->locale->getCode(),
-                $this->shopId,
-                'alt',
-                'alt value'
-            )
-        );
-        $this->dao->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $this->media->getId(),
-                $this->locale->getCode(),
-                $this->shopId,
-                'title',
-                'title value'
-            )
-        );
+        $this->dao->save($this->createAttribute($this->media, $this->locale, 'alt', 'alt value'));
+        $this->dao->save($this->createAttribute($this->media, $this->locale, 'title', 'title value'));
 
-        $result = $this->service->get($this->media, $this->locale);
+        $result = $this->service->getAttributes($this->media, $this->locale->getCode());
 
         $this->assertTrue($result->has('alt'));
         $this->assertTrue($result->has('title'));
@@ -84,133 +66,72 @@ final class MediaAttributeServiceTest extends TestCase
 
     public function testGetReturnsEmptyAttributesWhenNoneExist(): void
     {
-        $result = $this->service->get($this->media, $this->locale);
+        $result = $this->service->getAttributes($this->media, $this->locale->getCode());
 
         $this->assertFalse($result->has('alt'));
     }
 
-    public function testGetListReturnsAttributesGroupedByMediaId(): void
+    public function testSave(): void
     {
-        $media2 = $this->createMedia();
-        $this->dao->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $this->media->getId(),
-                $this->locale->getCode(),
-                $this->shopId,
-                'alt',
-                'first'
-            )
-        );
-        $this->dao->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $media2->getId(),
-                $this->locale->getCode(),
-                $this->shopId,
-                'alt',
-                'second'
-            )
-        );
-
-        $result = $this->service->getList([$this->media, $media2], $this->locale);
-
-        $this->assertSame('first', $result[(string) $this->media->getId()]->getAlt());
-        $this->assertSame('second', $result[(string) $media2->getId()]->getAlt());
-    }
-
-    public function testGetListReturnsEmptyForNoMedia(): void
-    {
-        $this->assertSame([], $this->service->getList([], $this->locale));
-    }
-
-    public function testSet(): void
-    {
-        $this->service->set($this->media, $this->locale, 'alt', 'some alt text');
+        $this->service->save('alt', 'some alt text', $this->media, $this->locale->getCode());
 
         $this->assertSame(
             'some alt text',
-            $this->dao->getByMediaAndLocale($this->media->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
+            $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
         );
     }
 
-    public function testSetWithGenericName(): void
+    public function testSaveWithGenericName(): void
     {
-        $this->service->set($this->media, $this->locale, 'title', 'some title');
+        $this->service->save('title', 'some title', $this->media, $this->locale->getCode());
 
-        $media = $this->dao->getByMediaAndLocale($this->media->getId(), $this->locale->getCode(), $this->shopId);
+        $media = $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId);
 
         $this->assertSame('some title', $media->get('title'));
     }
 
-    public function testSetUpdatesExistingValue(): void
+    public function testSaveUpdatesExistingValue(): void
     {
-        $this->service->set($this->media, $this->locale, 'alt', 'original');
-        $this->service->set($this->media, $this->locale, 'alt', 'updated');
+        $this->service->save('alt', 'original', $this->media, $this->locale->getCode());
+        $this->service->save('alt', 'updated', $this->media, $this->locale->getCode());
 
         $this->assertSame(
             'updated',
-            $this->dao->getByMediaAndLocale($this->media->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
+            $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
         );
     }
 
-    public function testSetWithEmptyValueRemovesAttribute(): void
+    public function testDelete(): void
     {
-        $this->service->set($this->media, $this->locale, 'alt', 'some alt text');
+        $this->service->save('alt', 'some alt text', $this->media, $this->locale->getCode());
 
-        $this->service->set($this->media, $this->locale, 'alt', '');
+        $this->service->delete('alt', $this->media, $this->locale->getCode());
 
         $this->assertFalse(
-            $this->dao->getByMediaAndLocale($this->media->getId(), $this->locale->getCode(), $this->shopId)->has('alt')
+            $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->has('alt')
         );
     }
 
-    public function testSetTrimsValue(): void
+    public function testSaveKeepsGivenValue(): void
     {
-        $this->service->set($this->media, $this->locale, 'alt', '  trimmed  ');
+        $this->service->save('alt', '  stored  ', $this->media, $this->locale->getCode());
 
         $this->assertSame(
-            'trimmed',
-            $this->dao->getByMediaAndLocale($this->media->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
+            '  stored  ',
+            $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
         );
     }
 
-    public function testSetWithWhitespaceOnlyRemovesAttribute(): void
+    public function testDeleteDoesNotRemoveOtherAttributes(): void
     {
-        $this->service->set($this->media, $this->locale, 'alt', 'some alt text');
+        $this->service->save('alt', 'some alt text', $this->media, $this->locale->getCode());
+        $this->service->save('title', 'some title', $this->media, $this->locale->getCode());
 
-        $this->service->set($this->media, $this->locale, 'alt', '   ');
-
-        $this->assertFalse(
-            $this->dao->getByMediaAndLocale($this->media->getId(), $this->locale->getCode(), $this->shopId)->has('alt')
-        );
-    }
-
-    public function testRemove(): void
-    {
-        $deLocale = new Locale('de_DE', 'German', 'de_DE');
-        $enLocale = new Locale('en_GB', 'English', 'en_GB');
-
-        $this->service->set($this->media, $deLocale, 'alt', 'german');
-        $this->service->set($this->media, $enLocale, 'alt', 'english');
-
-        $this->service->remove($this->media);
-
-        $this->assertFalse($this->dao->getByMediaAndLocale($this->media->getId(), 'de_DE', $this->shopId)->has('alt'));
-        $this->assertFalse($this->dao->getByMediaAndLocale($this->media->getId(), 'en_GB', $this->shopId)->has('alt'));
-    }
-
-    public function testRemoveDoesNotAffectOtherMedia(): void
-    {
-        $media2 = $this->createMedia();
-        $this->service->set($this->media, $this->locale, 'alt', 'to delete');
-        $this->service->set($media2, $this->locale, 'alt', 'to keep');
-
-        $this->service->remove($this->media);
+        $this->service->delete('alt', $this->media, $this->locale->getCode());
 
         $this->assertSame(
-            'to keep',
-            $this->dao->getByMediaAndLocale($media2->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
+            'some title',
+            $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->get('title')
         );
     }
 
@@ -219,5 +140,17 @@ final class MediaAttributeServiceTest extends TestCase
         $media = new Media(Id::generate(), new MediaPath('media/test.jpg'), new MediaType('image/jpeg'));
         $this->get(MediaDaoInterface::class)->add($media);
         return $media;
+    }
+
+    private function createAttribute(Media $media, Locale $locale, string $name, string $value): MediaAttribute
+    {
+        return new MediaAttribute(
+            Id::generate(),
+            $media->getId(),
+            $locale->getCode(),
+            $this->shopId,
+            $name,
+            $value
+        );
     }
 }

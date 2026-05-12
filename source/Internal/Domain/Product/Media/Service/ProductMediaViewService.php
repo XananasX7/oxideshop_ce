@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service;
 
-use Doctrine\Common\Collections\ArrayCollection;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
@@ -70,7 +69,7 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
             return [];
         }
 
-        $resolvedAttributes = $this->resolveAttributesForMediaBatch($productMediaCollection);
+        $activeLocale = $this->activeLocaleProvider->getActiveLocale();
 
         $mediaViews = [];
         foreach ($productMediaCollection as $productMedia) {
@@ -78,7 +77,7 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
             $mediaId = (string) $media->getId();
             $mediaViews[$mediaId] = $this->createMediaView(
                 $media,
-                $resolvedAttributes[$mediaId] ?? new MediaAttributes(),
+                $this->attributeService->getAttributes($media, $activeLocale->getCode()),
                 false
             );
         }
@@ -97,7 +96,10 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
         $media = $productMedia->getMedia();
         return $this->createMediaView(
             $media,
-            $this->attributeService->get($media, $this->activeLocaleProvider->getActiveLocale()),
+            $this->attributeService->getAttributes(
+                $media,
+                $this->activeLocaleProvider->getActiveLocale()->getCode()
+            ),
             false
         );
     }
@@ -125,16 +127,6 @@ readonly class ProductMediaViewService implements ProductMediaViewServiceInterfa
             attributes: $attributes,
             isFallback: $isFallback,
         );
-    }
-
-    private function resolveAttributesForMediaBatch(ArrayCollection $productMediaCollection): array
-    {
-        $mediaList = [];
-        foreach ($productMediaCollection as $productMedia) {
-            $mediaList[] = $productMedia->getMedia();
-        }
-
-        return $this->attributeService->getList($mediaList, $this->activeLocaleProvider->getActiveLocale());
     }
 
     private function createFallbackMedia(): Media

@@ -64,10 +64,19 @@ class ArticleImageAlt extends AdminDetailsController
         }
 
         $media = $productMedia->getMedia();
-        foreach ($this->request->request->all('altTexts')[$productMediaId] ?? [] as $localeCode => $text) {
-            $locale = $this->localeService->getByCode($localeCode);
-            $this->attributeService->set($media, $locale, 'alt', (string) $text);
+        foreach ($this->getSubmittedAltTexts($productMediaId) as $localeCode => $altText) {
+            $altText !== ''
+                ? $this->attributeService->save('alt', $altText, $media, $localeCode)
+                : $this->attributeService->delete('alt', $media, $localeCode);
         }
+    }
+
+    /** @return array<string, string> */
+    private function getSubmittedAltTexts(string $productMediaId): array
+    {
+        $altTexts = $this->request->request->all('altTexts')[$productMediaId] ?? [];
+
+        return array_map(static fn($altText) => trim((string) $altText), $altTexts);
     }
 
     private function buildImageData(ProductMedia $productMedia, array $locales): array
@@ -76,7 +85,7 @@ class ArticleImageAlt extends AdminDetailsController
 
         $altTexts = [];
         foreach ($locales as $locale) {
-            $attributes = $this->attributeService->get($media, $locale);
+            $attributes = $this->attributeService->getAttributes($media, $locale->getCode());
             $altTexts[$locale->getCode()] = $attributes->has('alt') ? $attributes->getAlt() : '';
         }
 

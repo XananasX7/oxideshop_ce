@@ -451,7 +451,7 @@ final class ArticleTest extends IntegrationTestCase
     {
         $locale = ContainerFacade::get(ActiveLocaleProviderInterface::class)->getActiveLocale();
         ContainerFacade::get(MediaAttributeServiceInterface::class)
-            ->set($media, $locale, 'alt', $altText);
+            ->save('alt', $altText, $media, $locale->getCode());
     }
 
     private function addProductMediaAndReturn(

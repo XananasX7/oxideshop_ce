@@ -284,11 +284,8 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
             2,
             ProductMediaRole::DETAIL
         );
-        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
-        $this->get(MediaAttributeServiceInterface::class)
-            ->set($media1->getMedia(), $locale, 'alt', 'alt for a');
-        $this->get(MediaAttributeServiceInterface::class)
-            ->set($media2->getMedia(), $locale, 'alt', 'alt for b');
+        $this->setAltText($media1->getMedia(), 'alt for a');
+        $this->setAltText($media2->getMedia(), 'alt for b');
 
         $results = $this->get(ProductMediaViewServiceInterface::class)
             ->getAllByRole($productId, ProductMediaRole::from(ProductMediaRole::DETAIL));
@@ -349,13 +346,7 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
             1,
             ProductMediaRole::DETAIL
         );
-        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
-        $this->get(MediaAttributeServiceInterface::class)->set(
-            $productMedia->getMedia(),
-            $locale,
-            'alt',
-            'my alt text'
-        );
+        $this->setAltText($productMedia->getMedia(), 'my alt text');
 
         $result = $this->get(ProductMediaViewServiceInterface::class)
             ->getByRole($productId, ProductMediaRole::from(ProductMediaRole::DETAIL));
@@ -380,13 +371,7 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
             1,
             ProductMediaRole::DETAIL
         );
-        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
-        $this->get(MediaAttributeServiceInterface::class)->set(
-            $productMedia->getMedia(),
-            $locale,
-            'alt',
-            'position alt text'
-        );
+        $this->setAltText($productMedia->getMedia(), 'position alt text');
 
         $result = $this->get(ProductMediaViewServiceInterface::class)
             ->getByPosition($productId, 1);
@@ -465,6 +450,12 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
         $productMedia->setPosition($position);
         $this->get(ProductMediaServiceInterface::class)->add($productMedia);
         return $productMedia;
+    }
+
+    private function setAltText(Media $media, string $altText): void
+    {
+        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
+        $this->get(MediaAttributeServiceInterface::class)->save('alt', $altText, $media, $locale->getCode());
     }
 
     private function configureImageSettings(): void

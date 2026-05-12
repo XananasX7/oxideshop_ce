@@ -45,7 +45,7 @@ readonly class ProductMediaService implements ProductMediaServiceInterface
     public function remove(Id $mediaId): void
     {
         $productMedia = $this->productMediaDao->get($mediaId);
-        $this->attributeService->remove($productMedia->getMedia());
+        $this->attributeService->deleteAllAttributesForMedia($productMedia->getMedia());
         $this->productMediaDao->delete($mediaId);
     }
 

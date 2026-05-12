@@ -9,21 +9,17 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Internal\Domain\Media\Service;
 
-use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataObject\Locale;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
 
 interface MediaAttributeServiceInterface
 {
-    public function get(Media $media, Locale $locale): MediaAttributes;
+    public function getAttributes(Media $media, string $localeCode): MediaAttributes;
 
-    /**
-     * @param Media[] $mediaList
-     * @return array<string, MediaAttributes>
-     */
-    public function getList(array $mediaList, Locale $locale): array;
+    public function upsert(MediaAttribute $attribute): void;
 
-    public function set(Media $media, Locale $locale, string $name, string $value): void;
+    public function deleteAttributeByName(string $name, Media $media, string $localeCode): void;
 
-    public function remove(Media $media): void;
+    public function deleteAllAttributesForMedia(Media $media): void;
 }

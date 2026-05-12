@@ -11,6 +11,8 @@ namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 
 use OxidEsales\Eshop\Application\Controller\Admin\AdminDetailsController;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\LocaleServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
+use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\MediaUrlGeneratorInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
@@ -64,9 +66,23 @@ class ArticleImageAlt extends AdminDetailsController
         }
 
         $media = $productMedia->getMedia();
-        foreach ($this->request->request->all('altTexts')[$productMediaId] ?? [] as $localeCode => $text) {
-            $locale = $this->localeService->getByCode($localeCode);
-            $this->attributeService->set($media, $locale, 'alt', (string) $text);
+        foreach ($this->request->request->all('altTexts')[$productMediaId] ?? [] as $localeCode => $altText) {
+            $altText = trim((string) $altText);
+            if ($altText === '') {
+                $this->attributeService->deleteAttributeByName('alt', $media, $localeCode);
+                continue;
+            }
+
+            $this->attributeService->upsert(
+                new MediaAttribute(
+                    Id::generate(),
+                    $media->getId(),
+                    $localeCode,
+                    $this->context->getCurrentShopId(),
+                    'alt',
+                    $altText
+                )
+            );
         }
     }
 
@@ -76,7 +92,7 @@ class ArticleImageAlt extends AdminDetailsController
 
         $altTexts = [];
         foreach ($locales as $locale) {
-            $attributes = $this->attributeService->get($media, $locale);
+            $attributes = $this->attributeService->getAttributes($media, $locale->getCode());
             $altTexts[$locale->getCode()] = $attributes->has('alt') ? $attributes->getAlt() : '';
         }
 

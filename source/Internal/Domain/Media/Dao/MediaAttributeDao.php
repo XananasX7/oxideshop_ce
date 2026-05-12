@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Internal\Domain\Media\Dao;
 
-use Doctrine\DBAL\ArrayParameterType;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\ConnectionFactoryInterface;
@@ -26,7 +25,7 @@ readonly class MediaAttributeDao implements MediaAttributeDaoInterface
     ) {
     }
 
-    public function getByMediaAndLocale(Id $mediaId, string $localeCode, int $shopId): MediaAttributes
+    public function getAttributes(Id $mediaId, string $localeCode, int $shopId): MediaAttributes
     {
         $rows = $this->queryBuilderFactory
             ->create()
@@ -48,44 +47,12 @@ readonly class MediaAttributeDao implements MediaAttributeDaoInterface
         return new MediaAttributes($mapped);
     }
 
-    /** @return array<string, MediaAttributes> */
-    public function getByMediaIdsAndLocale(array $mediaIds, string $localeCode, int $shopId): array
-    {
-        if (empty($mediaIds)) {
-            return [];
-        }
-
-        $queryBuilder = $this->queryBuilderFactory->create()
-            ->select('media_id', 'name', 'value')
-            ->from(self::TABLE)
-            ->where('locale_code = :locale_code')
-            ->andWhere('shop_id = :shop_id')
-            ->setParameter('locale_code', $localeCode)
-            ->setParameter('shop_id', $shopId);
-
-        $queryBuilder->andWhere(
-            'media_id IN (' .
-            $queryBuilder->createNamedParameter(array_map('strval', $mediaIds), ArrayParameterType::STRING)
-            . ')'
-        );
-
-        $attributesByMediaId = [];
-        foreach ($queryBuilder->executeQuery()->fetchAllAssociative() as $row) {
-            $attributesByMediaId[$row['media_id']][$row['name']] = $row['value'];
-        }
-
-        return array_map(
-            fn(array $attributes) => new MediaAttributes($attributes),
-            $attributesByMediaId
-        );
-    }
-
     public function upsert(MediaAttribute $attribute): void
     {
         $this->connectionFactory->create()->transactional(function () use ($attribute): void {
-            $this->delete(
-                $attribute->getMediaId(),
+            $this->deleteAttributeByName(
                 $attribute->getName(),
+                $attribute->getMediaId(),
                 $attribute->getLocaleCode(),
                 $attribute->getShopId()
             );
@@ -112,23 +79,23 @@ readonly class MediaAttributeDao implements MediaAttributeDaoInterface
         });
     }
 
-    public function delete(Id $mediaId, string $name, string $localeCode, int $shopId): void
+    public function deleteAttributeByName(string $name, Id $mediaId, string $localeCode, int $shopId): void
     {
         $this->queryBuilderFactory
             ->create()
             ->delete(self::TABLE)
             ->where('media_id = :media_id')
-            ->andWhere('name = :name')
             ->andWhere('locale_code = :locale_code')
             ->andWhere('shop_id = :shop_id')
+            ->andWhere('name = :name')
             ->setParameter('media_id', $mediaId)
-            ->setParameter('name', $name)
             ->setParameter('locale_code', $localeCode)
             ->setParameter('shop_id', $shopId)
+            ->setParameter('name', $name)
             ->executeStatement();
     }
 
-    public function deleteAllForMedia(Id $mediaId): void
+    public function deleteAllAttributesForMedia(Id $mediaId): void
     {
         $this->queryBuilderFactory
             ->create()

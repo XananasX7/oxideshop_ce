@@ -9,12 +9,10 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Internal\Domain\Media\Service;
 
-use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataObject\Locale;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\Dao\MediaAttributeDaoInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
-use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
 
 readonly class MediaAttributeService implements MediaAttributeServiceInterface
@@ -25,54 +23,32 @@ readonly class MediaAttributeService implements MediaAttributeServiceInterface
     ) {
     }
 
-    public function get(Media $media, Locale $locale): MediaAttributes
+    public function getAttributes(Media $media, string $localeCode): MediaAttributes
     {
-        return $this->attributeDao->getByMediaAndLocale(
+        return $this->attributeDao->getAttributes(
             $media->getId(),
-            $locale->getCode(),
+            $localeCode,
             $this->context->getCurrentShopId()
         );
     }
 
-    public function getList(array $mediaList, Locale $locale): array
+    public function upsert(MediaAttribute $attribute): void
     {
-        $mediaIds = array_map(fn(Media $media) => $media->getId(), $mediaList);
+        $this->attributeDao->upsert($attribute);
+    }
 
-        return $this->attributeDao->getByMediaIdsAndLocale(
-            $mediaIds,
-            $locale->getCode(),
+    public function deleteAttributeByName(string $name, Media $media, string $localeCode): void
+    {
+        $this->attributeDao->deleteAttributeByName(
+            $name,
+            $media->getId(),
+            $localeCode,
             $this->context->getCurrentShopId()
         );
     }
 
-    public function set(Media $media, Locale $locale, string $name, string $value): void
+    public function deleteAllAttributesForMedia(Media $media): void
     {
-        $value = trim($value);
-
-        if ($value === '') {
-            $this->deleteAttribute($media, $locale, $name);
-            return;
-        }
-
-        $this->attributeDao->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $media->getId(),
-                $locale->getCode(),
-                $this->context->getCurrentShopId(),
-                $name,
-                $value
-            )
-        );
-    }
-
-    public function remove(Media $media): void
-    {
-        $this->attributeDao->deleteAllForMedia($media->getId());
-    }
-
-    private function deleteAttribute(Media $media, Locale $locale, string $name): void
-    {
-        $this->attributeDao->delete($media->getId(), $name, $locale->getCode(), $this->context->getCurrentShopId());
+        $this->attributeDao->deleteAllAttributesForMedia($media->getId());
     }
 }

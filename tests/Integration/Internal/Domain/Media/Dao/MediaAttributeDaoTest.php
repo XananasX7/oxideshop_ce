@@ -46,7 +46,7 @@ final class MediaAttributeDaoTest extends TestCase
     public function testSaveAndGet(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'some alt text'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'some alt text'));
 
         $result = $this->dao->getAttributes($mediaId, 'de_DE', 1);
 
@@ -57,9 +57,9 @@ final class MediaAttributeDaoTest extends TestCase
     public function testSaveUpdatesExistingEntry(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'original'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'original'));
 
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'updated value'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'updated value'));
 
         $result = $this->dao->getAttributes($mediaId, 'de_DE', 1);
         $this->assertSame('updated value', $result->get('alt'));
@@ -68,8 +68,8 @@ final class MediaAttributeDaoTest extends TestCase
     public function testGetReturnsAllAttributesForMedia(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'alt value'));
-        $this->dao->upsert($this->createAttribute($mediaId, 'title', 'title value'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'alt value'));
+        $this->dao->save($this->createAttribute($mediaId, 'title', 'title value'));
 
         $result = $this->dao->getAttributes($mediaId, 'de_DE', 1);
 
@@ -89,8 +89,8 @@ final class MediaAttributeDaoTest extends TestCase
     public function testGetIgnoresOtherLocales(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'german'));
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'english', 'en_GB'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'german'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'english', 'en_GB'));
 
         $result = $this->dao->getAttributes($mediaId, 'de_DE', 1);
 
@@ -100,8 +100,8 @@ final class MediaAttributeDaoTest extends TestCase
     public function testGetIgnoresOtherShops(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'shop 1'));
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'shop 2', 'de_DE', 2));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'shop 1'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'shop 2', 'de_DE', 2));
 
         $result = $this->dao->getAttributes($mediaId, 'de_DE', 1);
 
@@ -111,35 +111,11 @@ final class MediaAttributeDaoTest extends TestCase
     public function testDelete(): void
     {
         $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'some alt text'));
+        $this->dao->save($this->createAttribute($mediaId, 'alt', 'some alt text'));
 
-        $this->dao->deleteAttributeByName('alt', $mediaId, 'de_DE', 1);
-
-        $this->assertFalse($this->dao->getAttributes($mediaId, 'de_DE', 1)->has('alt'));
-    }
-
-    public function testDeleteAllForMedia(): void
-    {
-        $mediaId = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'german'));
-        $this->dao->upsert($this->createAttribute($mediaId, 'alt', 'english', 'en_GB'));
-
-        $this->dao->deleteAllAttributesForMedia($mediaId);
+        $this->dao->delete('alt', $mediaId, 'de_DE', 1);
 
         $this->assertFalse($this->dao->getAttributes($mediaId, 'de_DE', 1)->has('alt'));
-        $this->assertFalse($this->dao->getAttributes($mediaId, 'en_GB', 1)->has('alt'));
-    }
-
-    public function testDeleteAllForMediaDoesNotAffectOtherMedia(): void
-    {
-        $mediaId1 = $this->createMedia();
-        $mediaId2 = $this->createMedia();
-        $this->dao->upsert($this->createAttribute($mediaId1, 'alt', 'to delete'));
-        $this->dao->upsert($this->createAttribute($mediaId2, 'alt', 'to keep'));
-
-        $this->dao->deleteAllAttributesForMedia($mediaId1);
-
-        $this->assertSame('to keep', $this->dao->getAttributes($mediaId2, 'de_DE', 1)->get('alt'));
     }
 
     private function createMedia(): Id

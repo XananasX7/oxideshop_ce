@@ -11,7 +11,6 @@ namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Domain\Product\Me
 
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaPath;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
@@ -456,16 +455,7 @@ final class ProductMediaViewServiceTest extends IntegrationTestCase
     private function setAltText(Media $media, string $altText): void
     {
         $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
-        $this->get(MediaAttributeServiceInterface::class)->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $media->getId(),
-                $locale->getCode(),
-                $this->shopId,
-                'alt',
-                $altText
-            )
-        );
+        $this->get(MediaAttributeServiceInterface::class)->save('alt', $altText, $media, $locale->getCode());
     }
 
     private function configureImageSettings(): void

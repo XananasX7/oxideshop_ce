@@ -15,7 +15,6 @@ use OxidEsales\Eshop\Core\Field;
 use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Core\Di\ContainerFacade;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaPath;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
@@ -26,7 +25,6 @@ use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServic
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaViewServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
-use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
 use OxidEsales\EshopCommunity\Tests\Integration\IntegrationTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\Filesystem\Path;
@@ -453,16 +451,7 @@ final class ArticleTest extends IntegrationTestCase
     {
         $locale = ContainerFacade::get(ActiveLocaleProviderInterface::class)->getActiveLocale();
         ContainerFacade::get(MediaAttributeServiceInterface::class)
-            ->upsert(
-                new MediaAttribute(
-                    Id::generate(),
-                    $media->getId(),
-                    $locale->getCode(),
-                    ContainerFacade::get(ContextInterface::class)->getCurrentShopId(),
-                    'alt',
-                    $altText
-                )
-            );
+            ->save('alt', $altText, $media, $locale->getCode());
     }
 
     private function addProductMediaAndReturn(

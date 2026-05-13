@@ -55,8 +55,8 @@ final class MediaAttributeServiceTest extends TestCase
 
     public function testGetReturnsAllAttributes(): void
     {
-        $this->dao->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'alt value'));
-        $this->dao->upsert($this->createAttribute($this->media, $this->locale, 'title', 'title value'));
+        $this->dao->save($this->createAttribute($this->media, $this->locale, 'alt', 'alt value'));
+        $this->dao->save($this->createAttribute($this->media, $this->locale, 'title', 'title value'));
 
         $result = $this->service->getAttributes($this->media, $this->locale->getCode());
 
@@ -71,9 +71,9 @@ final class MediaAttributeServiceTest extends TestCase
         $this->assertFalse($result->has('alt'));
     }
 
-    public function testUpsert(): void
+    public function testSave(): void
     {
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'some alt text'));
+        $this->service->save('alt', 'some alt text', $this->media, $this->locale->getCode());
 
         $this->assertSame(
             'some alt text',
@@ -81,19 +81,19 @@ final class MediaAttributeServiceTest extends TestCase
         );
     }
 
-    public function testUpsertWithGenericName(): void
+    public function testSaveWithGenericName(): void
     {
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'title', 'some title'));
+        $this->service->save('title', 'some title', $this->media, $this->locale->getCode());
 
         $media = $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId);
 
         $this->assertSame('some title', $media->get('title'));
     }
 
-    public function testUpsertUpdatesExistingValue(): void
+    public function testSaveUpdatesExistingValue(): void
     {
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'original'));
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'updated'));
+        $this->service->save('alt', 'original', $this->media, $this->locale->getCode());
+        $this->service->save('alt', 'updated', $this->media, $this->locale->getCode());
 
         $this->assertSame(
             'updated',
@@ -103,18 +103,18 @@ final class MediaAttributeServiceTest extends TestCase
 
     public function testDelete(): void
     {
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'some alt text'));
+        $this->service->save('alt', 'some alt text', $this->media, $this->locale->getCode());
 
-        $this->service->deleteAttributeByName('alt', $this->media, $this->locale->getCode());
+        $this->service->delete('alt', $this->media, $this->locale->getCode());
 
         $this->assertFalse(
             $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->has('alt')
         );
     }
 
-    public function testUpsertKeepsGivenValue(): void
+    public function testSaveKeepsGivenValue(): void
     {
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', '  stored  '));
+        $this->service->save('alt', '  stored  ', $this->media, $this->locale->getCode());
 
         $this->assertSame(
             '  stored  ',
@@ -124,42 +124,14 @@ final class MediaAttributeServiceTest extends TestCase
 
     public function testDeleteDoesNotRemoveOtherAttributes(): void
     {
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'some alt text'));
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'title', 'some title'));
+        $this->service->save('alt', 'some alt text', $this->media, $this->locale->getCode());
+        $this->service->save('title', 'some title', $this->media, $this->locale->getCode());
 
-        $this->service->deleteAttributeByName('alt', $this->media, $this->locale->getCode());
+        $this->service->delete('alt', $this->media, $this->locale->getCode());
 
         $this->assertSame(
             'some title',
             $this->dao->getAttributes($this->media->getId(), $this->locale->getCode(), $this->shopId)->get('title')
-        );
-    }
-
-    public function testDeleteAllForMedia(): void
-    {
-        $deLocale = new Locale('de_DE', 'German', 'de_DE');
-        $enLocale = new Locale('en_GB', 'English', 'en_GB');
-
-        $this->service->upsert($this->createAttribute($this->media, $deLocale, 'alt', 'german'));
-        $this->service->upsert($this->createAttribute($this->media, $enLocale, 'alt', 'english'));
-
-        $this->service->deleteAllAttributesForMedia($this->media);
-
-        $this->assertFalse($this->dao->getAttributes($this->media->getId(), 'de_DE', $this->shopId)->has('alt'));
-        $this->assertFalse($this->dao->getAttributes($this->media->getId(), 'en_GB', $this->shopId)->has('alt'));
-    }
-
-    public function testDeleteAllForMediaDoesNotAffectOtherMedia(): void
-    {
-        $media2 = $this->createMedia();
-        $this->service->upsert($this->createAttribute($this->media, $this->locale, 'alt', 'to delete'));
-        $this->service->upsert($this->createAttribute($media2, $this->locale, 'alt', 'to keep'));
-
-        $this->service->deleteAllAttributesForMedia($this->media);
-
-        $this->assertSame(
-            'to keep',
-            $this->dao->getAttributes($media2->getId(), $this->locale->getCode(), $this->shopId)->getAlt()
         );
     }
 

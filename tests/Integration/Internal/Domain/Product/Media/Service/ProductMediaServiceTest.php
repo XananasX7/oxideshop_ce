@@ -9,19 +9,16 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Domain\Product\Media\Service;
 
-use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\ActiveLocaleProviderInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaPath;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaType;
-use OxidEsales\EshopCommunity\Internal\Domain\Media\Service\MediaAttributeServiceInterface;
+use OxidEsales\EshopCommunity\Internal\Framework\Dao\EntryDoesNotExistDaoException;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMedia;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRole;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\DataObject\ProductMediaRoleSet;
 use OxidEsales\EshopCommunity\Internal\Domain\Product\Media\Service\ProductMediaServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\ConnectionFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
-use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use OxidEsales\EshopCommunity\Tests\DatabaseTrait;
 use PHPUnit\Framework\TestCase;
@@ -77,15 +74,10 @@ final class ProductMediaServiceTest extends TestCase
 
     public function testRemove(): void
     {
-        $media = $this->productMedia->getMedia();
-        $this->setAltText($media, 'some alt');
-
-        $attributeService = $this->get(MediaAttributeServiceInterface::class);
-        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
-
         $this->service->remove($this->productMedia->getId());
 
-        $this->assertFalse($attributeService->getAttributes($media, $locale->getCode())->has('alt'));
+        $this->expectException(EntryDoesNotExistDaoException::class);
+        $this->service->get($this->productMedia->getId());
     }
 
     public function testActivate(): void
@@ -197,21 +189,6 @@ final class ProductMediaServiceTest extends TestCase
             new ProductMediaRoleSet(ProductMediaRole::from(ProductMediaRole::DETAIL)),
         );
         $this->service->add($this->productMedia);
-    }
-
-    private function setAltText(Media $media, string $altText): void
-    {
-        $locale = $this->get(ActiveLocaleProviderInterface::class)->getActiveLocale();
-        $this->get(MediaAttributeServiceInterface::class)->upsert(
-            new MediaAttribute(
-                Id::generate(),
-                $media->getId(),
-                $locale->getCode(),
-                $this->get(ContextInterface::class)->getCurrentShopId(),
-                'alt',
-                $altText
-            )
-        );
     }
 
     private function getSameProductIdForAllMedia(): Id

@@ -13,6 +13,7 @@ use OxidEsales\EshopCommunity\Internal\Domain\Media\Dao\MediaAttributeDaoInterfa
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\Media;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttribute;
 use OxidEsales\EshopCommunity\Internal\Domain\Media\DataObject\MediaAttributes;
+use OxidEsales\EshopCommunity\Internal\Framework\Database\Id;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
 
 readonly class MediaAttributeService implements MediaAttributeServiceInterface
@@ -32,23 +33,27 @@ readonly class MediaAttributeService implements MediaAttributeServiceInterface
         );
     }
 
-    public function upsert(MediaAttribute $attribute): void
+    public function save(string $name, string $value, Media $media, string $localeCode): void
     {
-        $this->attributeDao->upsert($attribute);
+        $this->attributeDao->save(
+            new MediaAttribute(
+                Id::generate(),
+                $media->getId(),
+                $localeCode,
+                $this->context->getCurrentShopId(),
+                $name,
+                $value
+            )
+        );
     }
 
-    public function deleteAttributeByName(string $name, Media $media, string $localeCode): void
+    public function delete(string $name, Media $media, string $localeCode): void
     {
-        $this->attributeDao->deleteAttributeByName(
+        $this->attributeDao->delete(
             $name,
             $media->getId(),
             $localeCode,
             $this->context->getCurrentShopId()
         );
-    }
-
-    public function deleteAllAttributesForMedia(Media $media): void
-    {
-        $this->attributeDao->deleteAllAttributesForMedia($media->getId());
     }
 }

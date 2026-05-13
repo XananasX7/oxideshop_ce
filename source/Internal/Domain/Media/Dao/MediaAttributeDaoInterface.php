@@ -15,9 +15,7 @@ interface MediaAttributeDaoInterface
 {
     public function getAttributes(Id $mediaId, string $localeCode, int $shopId): MediaAttributes;
 
-    public function upsert(MediaAttribute $attribute): void;
+    public function save(MediaAttribute $attribute): void;
 
-    public function deleteAttributeByName(string $name, Id $mediaId, string $localeCode, int $shopId): void;
-
-    public function deleteAllAttributesForMedia(Id $mediaId): void;
+    public function delete(string $name, Id $mediaId, string $localeCode, int $shopId): void;
 }

@@ -24,6 +24,3 @@ services:
     public: true
     arguments:
       $alternativeImageUrl: '%oxid_esales.alternative_image_url%'
-
-  OxidEsales\EshopCommunity\Internal\Domain\Media\Twig\MediaTwigExtension:
-    tags: ['twig.extension']

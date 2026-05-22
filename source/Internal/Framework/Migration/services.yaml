@@ -1,7 +1,21 @@
+imports:
+  - { resource: Command/services.yaml }
+
 services:
   _defaults:
     autowire: true
     public: false
+
+  OxidEsales\Facts\Facts: ~
+
+  OxidEsales\DoctrineMigrationWrapper\MigrationsPathProvider:
+    arguments:
+      - '@OxidEsales\Facts\Facts'
+
+  OxidEsales\EshopCommunity\Internal\Framework\Migration\TaggedMigrationsPathProvider:
+    arguments:
+      $inner: '@OxidEsales\DoctrineMigrationWrapper\MigrationsPathProvider'
+      $componentProviders: !tagged_iterator oxid_esales.migration_path_provider
 
   OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutorInterface:
     class: OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutor

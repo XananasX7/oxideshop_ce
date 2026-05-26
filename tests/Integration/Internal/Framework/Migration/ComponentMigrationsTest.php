@@ -12,10 +12,8 @@ namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Migrati
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\TaggedMigrationsPathProvider;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Migration\Fixtures\TestComponentMigrationPathProvider;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(TaggedMigrationsPathProvider::class)]
 class ComponentMigrationsTest extends TestCase
 {
     use ContainerTrait;

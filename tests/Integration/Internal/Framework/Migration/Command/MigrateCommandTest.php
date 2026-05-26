@@ -12,12 +12,10 @@ namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Migrati
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\Command\MigrateCommand;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutorInterface;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
-use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
-#[CoversClass(MigrateCommand::class)]
 class MigrateCommandTest extends TestCase
 {
     use ContainerTrait;

@@ -140,14 +140,15 @@ class TaggedMigrationsPathProviderTest extends TestCase
     private function createInnerWithPaths(array $paths, ?string $edition = null): MigrationsPathProvider
     {
         $inner = $this->createMock(MigrationsPathProvider::class);
-        $inner->method('getMigrationsPath')->with($edition)->willReturn($paths);
+        $matcher = $edition !== null ? $this->identicalTo($edition) : $this->isNull();
+        $inner->method('getMigrationsPath')->with($matcher)->willReturn($paths);
 
         return $inner;
     }
 
     private function createComponentProvider(string $suiteName, string $configPath): MigrationPathProviderInterface
     {
-        $provider = $this->createMock(MigrationPathProviderInterface::class);
+        $provider = $this->createStub(MigrationPathProviderInterface::class);
         $provider->method('getSuiteName')->willReturn($suiteName);
         $provider->method('getMigrationConfigPath')->willReturn($configPath);
 

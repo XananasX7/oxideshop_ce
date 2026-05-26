@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Internal\Framework\Migration;
 
+use OxidEsales\DoctrineMigrationWrapper\DoctrineApplicationBuilder;
+use OxidEsales\DoctrineMigrationWrapper\MigrationAvailabilityChecker;
 use OxidEsales\DoctrineMigrationWrapper\Migrations;
 use OxidEsales\DoctrineMigrationWrapper\MigrationsBuilder;
+use ReflectionClass;
 
-class MigrationExecutor implements MigrationExecutorInterface
+readonly class MigrationExecutor implements MigrationExecutorInterface
 {
     public function __construct(private TaggedMigrationsPathProvider $pathProvider)
     {
@@ -25,6 +28,13 @@ class MigrationExecutor implements MigrationExecutorInterface
 
     private function createMigrations(): Migrations
     {
-        return (new MigrationsBuilder())->build(pathProvider: $this->pathProvider);
+        $wrapperDir = dirname((new ReflectionClass(MigrationsBuilder::class))->getFileName());
+
+        return new Migrations(
+            new DoctrineApplicationBuilder(),
+            $wrapperDir . DIRECTORY_SEPARATOR . 'migrations-db.php',
+            new MigrationAvailabilityChecker(),
+            $this->pathProvider
+        );
     }
 }

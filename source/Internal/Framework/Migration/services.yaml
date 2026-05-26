@@ -17,5 +17,7 @@ services:
       $inner: '@OxidEsales\DoctrineMigrationWrapper\MigrationsPathProvider'
       $componentProviders: !tagged_iterator oxid_esales.migration_path_provider
 
+  OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentAwareMigrationsBuilder: ~
+
   OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutorInterface:
     class: OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutor

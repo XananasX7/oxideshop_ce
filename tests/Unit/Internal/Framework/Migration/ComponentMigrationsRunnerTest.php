@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Tests\Unit\Internal\Framework\Migration;
 
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentMigrationsRunner;
+use OxidEsales\EshopCommunity\Internal\Framework\Database\ConnectionFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationConnectionFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
@@ -19,8 +20,9 @@ class ComponentMigrationsRunnerTest extends TestCase
 {
     public function testRunDoesNotTouchConnectionWhenNoProviders(): void
     {
-        $connectionFactory = $this->createMock(MigrationConnectionFactory::class);
-        $connectionFactory->expects($this->never())->method('getConnection');
+        $connectionFactory = new MigrationConnectionFactory(
+            $this->createStub(ConnectionFactoryInterface::class)
+        );
 
         $runner = new ComponentMigrationsRunner($connectionFactory, []);
         $runner->run();

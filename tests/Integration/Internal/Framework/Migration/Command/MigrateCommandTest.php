@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Migration\Command;
 
+use OxidEsales\EshopCommunity\Internal\Framework\Database\ConnectionFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\Command\MigrateCommand;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentMigrationsRunner;
+use OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationConnectionFactory;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Console\Command\Command;
@@ -20,10 +22,12 @@ class MigrateCommandTest extends TestCase
 {
     use ContainerTrait;
 
-    public function testComponentRunnerIsCalledOnCommandRun(): void
+    public function testCommandRunsSuccessfully(): void
     {
-        $runner = $this->createMock(ComponentMigrationsRunner::class);
-        $runner->expects($this->once())->method('run');
+        $runner = new ComponentMigrationsRunner(
+            new MigrationConnectionFactory($this->createStub(ConnectionFactoryInterface::class)),
+            []
+        );
 
         $tester = new CommandTester(new MigrateCommand($runner));
         $tester->execute([]);

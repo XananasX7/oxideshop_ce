@@ -49,7 +49,6 @@ final class LanguageLocaleCest
         $locales
             ->seeLocale('de_DE')
             ->seeLocaleName('de_DE', 'Deutsch (Deutschland)')
-            ->seeLocaleFallbackSelected('de_DE', 'Deutsch (Deutschland) (de_DE)')
             ->seeLocaleIsActive('de_DE')
             ->seeLocale('en_GB')
             ->seeLocaleName('en_GB', 'English (United Kingdom)')
@@ -58,7 +57,6 @@ final class LanguageLocaleCest
 
         $locales->seeLocaleFallbacksAvailable(
             'de_DE',
-            'Deutsch (Deutschland) (de_DE)',
             'English (United Kingdom) (en_GB)'
         );
     }

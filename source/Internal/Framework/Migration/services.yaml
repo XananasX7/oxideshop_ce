@@ -1,3 +1,6 @@
+imports:
+  - { resource: Command/services.yaml }
+
 services:
   _defaults:
     autowire: true
@@ -5,3 +8,9 @@ services:
 
   OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutorInterface:
     class: OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutor
+
+  OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationConnectionFactory: ~
+
+  OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentMigrationsRunner:
+    arguments:
+      $providers: !tagged_iterator oxid_esales.migration_path_provider

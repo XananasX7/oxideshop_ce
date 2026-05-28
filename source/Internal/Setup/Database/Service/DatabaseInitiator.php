@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Internal\Setup\Database\Service;
 
 use OxidEsales\Eshop\Core\Database\Adapter\Doctrine\Database;
+use OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentMigrationsRunner;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationExecutorInterface;
 use OxidEsales\EshopCommunity\Internal\Setup\Database\Exception\InitiateDatabaseException;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\BasicContextInterface;
@@ -27,7 +28,8 @@ class DatabaseInitiator implements DatabaseInitiatorInterface
 
     public function __construct(
         private BasicContextInterface $context,
-        private MigrationExecutorInterface $migrationExecutor
+        private MigrationExecutorInterface $migrationExecutor,
+        // private ComponentMigrationsRunner $componentMigrationsRunner
     ) {
     }
 
@@ -65,6 +67,7 @@ class DatabaseInitiator implements DatabaseInitiatorInterface
     {
         try {
             $this->migrationExecutor->execute();
+            // $this->componentMigrationsRunner->run();
         } catch (\Throwable $exception) {
             throw new InitiateDatabaseException(
                 InitiateDatabaseException::EXECUTE_MIGRATIONS_PROBLEM,

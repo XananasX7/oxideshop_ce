@@ -1,0 +1,8 @@
+services:
+  _defaults:
+    autowire: true
+    public: false
+
+  OxidEsales\EshopCommunity\Internal\Framework\Migration\Command\MigrateCommand:
+    tags:
+      - { name: 'console.command', command: 'oe:migrate:components' }

@@ -22,7 +22,7 @@ final class Version20260323120100 extends AbstractMigration
     public function up(Schema $schema): void
     {
         $locales = [
-            ['code' => 'de_DE', 'name' => 'Deutsch (Deutschland)', 'fallback' => 'de_DE'],
+            ['code' => 'de_DE', 'name' => 'Deutsch (Deutschland)', 'fallback' => ''],
             ['code' => 'en_GB', 'name' => 'English (United Kingdom)', 'fallback' => 'de_DE'],
         ];
 

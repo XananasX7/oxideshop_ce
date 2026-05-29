@@ -13,12 +13,12 @@ use Doctrine\Migrations\Configuration\Connection\ExistingConnection;
 use Doctrine\Migrations\Configuration\Migration\YamlFile;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Migrations\MigratorConfiguration;
-
 final class ComponentMigrationsRunner
 {
     /** @param iterable<MigrationPathProviderInterface> $providers */
     public function __construct(
         private readonly MigrationConnectionFactory $connectionFactory,
+        private readonly MigrationAvailabilityCheckerInterface $migrationAvailabilityChecker,
         private readonly iterable $providers
     ) {
     }
@@ -31,9 +31,15 @@ final class ComponentMigrationsRunner
             return;
         }
 
-        $connectionLoader = new ExistingConnection($this->connectionFactory->getConnection());
+        $connectionLoader = null;
 
         foreach ($providers as $provider) {
+            if (!$this->migrationAvailabilityChecker->migrationExists($provider->getMigrationConfigPath())) {
+                continue;
+            }
+
+            $connectionLoader ??= new ExistingConnection($this->connectionFactory->getConnection());
+
             $dependencyFactory = DependencyFactory::fromConnection(
                 new YamlFile($provider->getMigrationConfigPath()),
                 $connectionLoader

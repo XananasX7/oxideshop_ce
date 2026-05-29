@@ -12,6 +12,7 @@ namespace OxidEsales\EshopCommunity\Tests\Integration\Internal\Framework\Migrati
 use OxidEsales\EshopCommunity\Internal\Framework\Database\ConnectionFactoryInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\Command\MigrateCommand;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentMigrationsRunner;
+use OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationAvailabilityCheckerInterface;
 use OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationConnectionFactory;
 use OxidEsales\EshopCommunity\Tests\ContainerTrait;
 use PHPUnit\Framework\TestCase;
@@ -26,6 +27,7 @@ class MigrateCommandTest extends TestCase
     {
         $runner = new ComponentMigrationsRunner(
             new MigrationConnectionFactory($this->createStub(ConnectionFactoryInterface::class)),
+            $this->createStub(MigrationAvailabilityCheckerInterface::class),
             []
         );
 

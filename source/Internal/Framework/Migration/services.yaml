@@ -11,6 +11,11 @@ services:
 
   OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationConnectionFactory: ~
 
+  OxidEsales\DoctrineMigrationWrapper\MigrationAvailabilityChecker: ~
+
+  OxidEsales\EshopCommunity\Internal\Framework\Migration\MigrationAvailabilityCheckerInterface:
+    class: OxidEsales\EshopCommunity\Internal\Framework\Migration\DoctrineMigrationAvailabilityChecker
+
   OxidEsales\EshopCommunity\Internal\Framework\Migration\ComponentMigrationsRunner:
     arguments:
       $providers: !tagged_iterator oxid_esales.migration_path_provider

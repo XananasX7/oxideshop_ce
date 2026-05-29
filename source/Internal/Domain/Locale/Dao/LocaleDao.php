@@ -11,6 +11,7 @@ namespace OxidEsales\EshopCommunity\Internal\Domain\Locale\Dao;
 
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataMapper\LocaleDataMapperInterface;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataObject\Locale;
+use OxidEsales\EshopCommunity\Internal\Domain\Locale\Exception\LocaleAlreadyExistsException;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Exception\LocaleNotFoundException;
 use OxidEsales\EshopCommunity\Internal\Framework\Database\QueryBuilderFactoryInterface;
 
@@ -73,6 +74,8 @@ readonly class LocaleDao implements LocaleDaoInterface
 
     public function add(Locale $locale): void
     {
+        $this->checkCodeNotTaken($locale->getCode());
+
         $this->queryBuilderFactory
             ->create()
             ->insert('oxlocales')
@@ -151,6 +154,26 @@ readonly class LocaleDao implements LocaleDaoInterface
                 'shopId'     => $shopId,
             ])
             ->executeStatement();
+    }
+
+    /**
+     * @throws LocaleAlreadyExistsException
+     */
+    private function checkCodeNotTaken(string $code): void
+    {
+        $exists = $this->queryBuilderFactory
+            ->create()
+            ->select('1')
+            ->from('oxlocales')
+            ->where('code = :code')
+            ->setParameter('code', $code)
+            ->setMaxResults(1)
+            ->executeQuery()
+            ->fetchOne();
+
+        if ($exists) {
+            throw new LocaleAlreadyExistsException(sprintf('A locale with code "%s" already exists.', $code));
+        }
     }
 
     /** @return Locale[] */

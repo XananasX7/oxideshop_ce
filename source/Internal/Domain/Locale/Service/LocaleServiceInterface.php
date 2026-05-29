@@ -8,6 +8,7 @@
 namespace OxidEsales\EshopCommunity\Internal\Domain\Locale\Service;
 
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataObject\Locale;
+use OxidEsales\EshopCommunity\Internal\Domain\Locale\Exception\LocaleAlreadyExistsException;
 
 interface LocaleServiceInterface
 {
@@ -19,6 +20,7 @@ interface LocaleServiceInterface
     /** @return Locale[] */
     public function getForShop(int $shopId): array;
 
+    /** @throws LocaleAlreadyExistsException */
     public function add(Locale $locale): void;
 
     public function update(Locale $locale): void;

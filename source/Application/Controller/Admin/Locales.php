@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace OxidEsales\EshopCommunity\Application\Controller\Admin;
 
 use OxidEsales\Eshop\Application\Controller\Admin\AdminDetailsController;
+use OxidEsales\Eshop\Core\Registry;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\DataObject\Locale;
+use OxidEsales\EshopCommunity\Internal\Domain\Locale\Exception\LocaleAlreadyExistsException;
 use OxidEsales\EshopCommunity\Internal\Domain\Locale\Service\LocaleServiceInterface;
 use OxidEsales\EshopCommunity\Internal\Transition\Utility\ContextInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -72,7 +74,12 @@ class Locales extends AdminDetailsController
             if (empty($data['code'])) {
                 continue;
             }
-            $this->localeService->add(new Locale($data['code'], $data['name'], $data['fallback']));
+            try {
+                $this->localeService->add(new Locale($data['code'], $data['name'], $data['fallback']));
+            } catch (LocaleAlreadyExistsException) {
+                Registry::getUtilsView()->addErrorToDisplay('LOCALE_CODE_ALREADY_EXISTS');
+                continue;
+            }
             $this->updateShopAssignment($data['code'], !empty($data['active']), $assignedCodes, $shopId);
         }
     }

@@ -91,6 +91,27 @@ final class LocalesTest extends IntegrationTestCase
         $this->assertCount(2, $service->getAll());
     }
 
+    public function testSaveSkipsDuplicateNewLocaleAndAddsValidOnes(): void
+    {
+        $request = $this->get(Request::class);
+        $request->request->set('locales', [
+            'de_DE' => ['name' => 'Deutsch (Deutschland)', 'fallback' => '', 'active' => '1'],
+            'en_GB' => ['name' => 'English (United Kingdom)', 'fallback' => 'de_DE', 'active' => '1'],
+        ]);
+        $request->request->set('newLocales', [
+            ['code' => 'de_DE', 'name' => 'Duplicate', 'fallback' => 'de_DE', 'active' => '1'],
+            ['code' => 'fr_FR', 'name' => 'Français', 'fallback' => 'de_DE', 'active' => '1'],
+        ]);
+
+        $controller = $this->get(Locales::class);
+        $controller->save();
+
+        $service = $this->get(LocaleServiceInterface::class);
+        $this->assertSame('Français', $service->getByCode('fr_FR')->getName());
+        $this->assertSame('Deutsch (Deutschland)', $service->getByCode('de_DE')->getName());
+        $this->assertCount(3, $service->getAll());
+    }
+
     public function testSaveDeactivatesLocale(): void
     {
         $request = $this->get(Request::class);
